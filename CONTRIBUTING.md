@@ -15,7 +15,7 @@
 ## 4. Mở PR
 - `git push -u origin <nhánh>` rồi `gh pr create`.
 - Phần mô tả ghi: làm gì · vì sao · cách kiểm · `Closes #<số issue>`.
-- Sửa nhỏ (1–2 dòng) thì được push thẳng lên `main`, không cần PR.
+- Mọi thay đổi, kể cả sửa 1 dòng, đều đi qua PR: nhánh `main` đã khóa, push thẳng sẽ bị từ chối.
 
 ## 5. Duyệt và merge
 - Cần **1 người khác** bấm Approve; người viết PR không tự duyệt.
