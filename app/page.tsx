@@ -48,7 +48,7 @@ export default function TrangChu() {
           </div>
 
           {/* 1 cột trên điện thoại, 3 cột từ màn hình vừa (sm:) trở lên */}
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {BANG_GIA.goi.map((goi) => (
               <div key={goi.ma} className="rounded-xl border border-zinc-200 p-5">
                 <p className="text-lg font-semibold">{goi.ten}</p>
