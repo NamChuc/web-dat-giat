@@ -26,6 +26,7 @@ export type MucPhiGiao = {
 export const BANG_GIA = {
   // Sắp theo số giờ GIẢM DẦN: trang chủ hiện đúng thứ tự này
   goi: [
+    { ma: 'giat-chan', ten: 'Giặt chăn', soGio: 48, giaMotKg: 40_000 },
     { ma: 'tieu-chuan', ten: 'Tiêu chuẩn', soGio: 24, giaMotKg: 25_000 },
     { ma: 'hoa-toc', ten: 'Hỏa tốc', soGio: 4, giaMotKg: 45_000 },
     { ma: 'uu-tien', ten: 'Ưu tiên', soGio: 2, giaMotKg: 120_000 },
