@@ -5,8 +5,8 @@ import { BANG_GIA } from '@/lib/bang-gia';
 const laSoNguyenDuong = (n: number) => Number.isInteger(n) && n > 0;
 
 describe('BANG_GIA', () => {
-  it('ca 7: đúng 3 gói, mã không trùng', () => {
-    expect(BANG_GIA.goi).toHaveLength(3);
+  it('ca 7: đúng 4 gói, mã không trùng', () => {
+    expect(BANG_GIA.goi).toHaveLength(4);
     const cacMa = BANG_GIA.goi.map((g) => g.ma);
     expect(new Set(cacMa).size).toBe(cacMa.length);
   });
@@ -20,8 +20,8 @@ describe('BANG_GIA', () => {
     for (const so of tatCa) expect(laSoNguyenDuong(so), `giá ${so}`).toBe(true);
   });
 
-  it('ca 9: gói sắp theo số giờ giảm dần (24 → 4 → 2)', () => {
-    expect(BANG_GIA.goi.map((g) => g.soGio)).toEqual([24, 4, 2]);
+  it('ca 9: gói sắp theo số giờ giảm dần (48 → 24 → 4 → 2)', () => {
+    expect(BANG_GIA.goi.map((g) => g.soGio)).toEqual([48, 24, 4, 2]);
   });
 
   it('ca 10: mỗi khu vực chỉ thuộc 1 mức phí giao', () => {
