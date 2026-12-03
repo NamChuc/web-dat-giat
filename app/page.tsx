@@ -47,7 +47,7 @@ export default function TrangChu() {
             <span className="rounded bg-amber-100 px-2 py-0.5 text-sm text-amber-800">giá thử</span>
           </div>
 
-          {/* 1 cột trên điện thoại, 3 cột từ màn hình vừa (sm:) trở lên */}
+          {/* 1 cột trên điện thoại · 2 cột từ màn vừa (sm: ≥ 640px) · 4 cột từ màn rộng (lg: ≥ 1024px) */}
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {BANG_GIA.goi.map((goi) => (
               <div key={goi.ma} className="rounded-xl border border-zinc-200 p-5">
