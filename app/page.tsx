@@ -71,7 +71,7 @@ export default function TrangChu() {
               </li>
             ))}
             <li>
-              Đơn tối thiểu: <b>3 kg</b>
+              Đơn tối thiểu: <b>{BANG_GIA.donToiThieuKg} kg</b>
             </li>
           </ul>
         </section>
