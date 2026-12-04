@@ -1,0 +1,23 @@
+# Postgres cho máy dev. Mật khẩu lấy từ file .env (chép từ .env.example).
+# Bật: docker compose up -d · Xem: docker compose ps · Tắt: docker compose down (dữ liệu vẫn giữ trong volume)
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # Mở cổng 5432 để app Next.js và psql trên máy này kết nối được
+      - "5432:5432"
+    volumes:
+      - du-lieu-db:/var/lib/postgresql/data
+    healthcheck:
+      # Docker hỏi Postgres "sẵn sàng chưa" mỗi 5 giây; ps sẽ hiện (healthy)
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  du-lieu-db:
