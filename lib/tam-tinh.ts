@@ -54,7 +54,7 @@ export function tamTinh(chon: LuaChon): TamTinh {
   }
 
   // Dưới mức tối thiểu thì tính theo mức tối thiểu
-  const kgTinh = Math.max(chon.kgUoc, 5);
+  const kgTinh = Math.max(chon.kgUoc, BANG_GIA.donToiThieuKg);
   const tienGiat = goi.giaMotKg * kgTinh;
   const phuPhi = chon.doTrang ? BANG_GIA.giatRiengDoTrang : 0;
   const phiGiao = muc.phi; // 1 lần mỗi đơn (gồm cả lấy và giao)
@@ -85,7 +85,7 @@ export function kiemGio(nhan: Date, giao: Date, maGoi: string, bayGio: Date): vo
   const MOT_GIO = 60 * 60 * 1000;
   if (nhan.getTime() <= bayGio.getTime()) throw new Error('Giờ nhận phải sau thời điểm hiện tại');
   if (nhan.getTime() > bayGio.getTime() + SO_NGAY_DAT_TRUOC * 24 * MOT_GIO) {
-    throw new Error(`Chỉ đặt trước tối đa ${SO_NGAY_DAT_TRUOC} ngày`);
+    throw new Error(`Ngày nhận đồ chỉ chọn được trong ${SO_NGAY_DAT_TRUOC} ngày tới`);
   }
 
   const goi = timGoi(maGoi);

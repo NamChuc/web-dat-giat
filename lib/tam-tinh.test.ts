@@ -53,6 +53,14 @@ describe('kiemGio', () => {
       expect(() => kiemGio(luc(5, gio, phut), luc(7, 9), 'tieu-chuan', BAY_GIO), `${gio}:${phut}`).toThrow();
     }
   });
+  it('B15: Giặt chăn (48 giờ) nhận 05/12 9:00 — giao 07/12 8:45 lỗi, 07/12 9:00 hợp lệ', () => {
+    expect(() => kiemGio(luc(5, 9), luc(7, 8, 45), 'giat-chan', BAY_GIO)).toThrow(/48 giờ/);
+    expect(() => kiemGio(luc(5, 9), luc(7, 9), 'giat-chan', BAY_GIO)).not.toThrow();
+  });
+  it('B16: hiện tại 03/12 10:00 — nhận 18/12 9:00 hợp lệ, nhận 18/12 10:15 lỗi (quá 15 ngày)', () => {
+    expect(() => kiemGio(luc(18, 9), luc(19, 9), 'tieu-chuan', BAY_GIO)).not.toThrow();
+    expect(() => kiemGio(luc(18, 10, 15), luc(19, 11), 'tieu-chuan', BAY_GIO)).toThrow(/Ngày nhận đồ/);
+  });
 });
 
 describe('khu vực và SĐT', () => {
