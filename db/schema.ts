@@ -1,5 +1,4 @@
 import { pgTable, serial, integer, varchar, boolean, text, timestamp } from 'drizzle-orm/pg-core';
-
 export const donHang = pgTable('don_hang', {
   id: serial('id').primaryKey(),
   maGoi: varchar('ma_goi', { length: 20 }).notNull(),

@@ -1,0 +1,70 @@
+/**
+ * app/api/don-hang/route.ts — API nhận đơn: trình duyệt gửi POST /api/don-hang kèm đơn dạng JSON.
+ * Next.js tự nối: file app/api/don-hang/route.ts + hàm tên POST = địa chỉ POST /api/don-hang.
+ *
+ * Bài 3 PR B — ANH VIẾT phần TODO (tầng 1). Test: app/api/don-hang/route.test.ts (ca C1–C6, C9, C10).
+ *
+ * Trả về (Response):
+ *   201 { maDon: 'GM-000012', tong: 465000 }       — lưu được
+ *   400 { loi: '<câu tiếng Việt cho khách>' }      — dữ liệu khách gửi sai
+ *   503 { loi: 'Hệ thống đang bận, vui lòng thử lại sau' } — DB lỗi; KHÔNG đưa lỗi gốc cho khách
+ */
+import { layDb } from '@/db/ket-noi';
+import { donHang } from '@/db/schema';
+import { kiemGio, kiemSdt, tamTinh } from '@/lib/tam-tinh';
+
+export async function POST(request: Request): Promise<Response> {
+  // TODO 1: đọc body JSON. Không đọc được (không phải JSON) → 400 (ca C6)
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ loi: 'Dữ liệu gửi sai (không phải JSON)' }, { status: 400 });
+  }
+  // TODO 2: kiểm SĐT bằng kiemSdt; thiếu hoặc sai → 400, câu lỗi có chữ "SĐT" (ca C3)
+  if (!body.sdt || !kiemSdt(body.sdt)) {
+    return Response.json({ loi: 'SĐT không hợp lệ' }, { status: 400 });
+  }
+  // TODO 3: kiểm giờ bằng kiemGio(...) và tính tiền bằng tamTinh(...).
+  //         Hai hàm này ném Error khi sai → bắt lại, trả 400 kèm đúng câu lỗi của nó (ca C4, C5).
+  //         Tiền lưu vào DB PHẢI lấy từ tamTinh, không lấy số client gửi (ca C2).
+  try {
+    kiemGio(new Date(body.gioNhan), new Date(body.gioGiao), body.maGoi, new Date());
+    const ketQua = tamTinh({
+      maGoi: body.maGoi,
+      kgUoc: body.kgUoc,
+      khuVuc: body.khuVuc,
+      doTrang: body.doTrang,
+    });
+  // TODO 4: INSERT vào bảng don_hang, lấy lại id Postgres vừa cấp (ca C1, C10).
+  //         DB lỗi → 503 'Hệ thống đang bận, vui lòng thử lại sau' (ca C9). Ghi lỗi gốc ra console.error cho mình xem.
+    try {
+      const db = await layDb();
+      const ketQuaInsert = await db.insert(donHang).values({
+        maGoi: body.maGoi,
+        kgUoc: body.kgUoc,
+        khuVuc: body.khuVuc,
+        doTrang: body.doTrang,
+        sdt: body.sdt,
+        ghiChu: body.ghiChu,
+        gioNhan: new Date(body.gioNhan),
+        gioGiao: new Date(body.gioGiao),
+        kgTinh: ketQua.kgTinh,
+        tienGiat: ketQua.tienGiat,
+        phuPhi: ketQua.phuPhi,
+        phiGiao: ketQua.phiGiao,
+        tong: ketQua.tong,
+      }).returning({ id: donHang.id });
+       // TODO 5: trả 201 { maDon, tong }, maDon = 'GM-' + id đệm đủ 6 chữ số (12 → 'GM-000012')
+      const idMoi = ketQuaInsert[0].id;
+      const maDon = `GM-${idMoi.toString().padStart(6, '0')}`;
+      return Response.json({ maDon, tong: ketQua.tong }, { status: 201 });
+    } catch (error) {
+      console.error('DB error:', error);
+      return Response.json({ loi: 'Hệ thống đang bận, vui lòng thử lại sau' }, { status: 503 });
+    }
+  } catch (error) {
+    return Response.json({ loi: error instanceof Error ? error.message : 'Dữ liệu gửi sai' }, { status: 400 });
+  }
+  
+}

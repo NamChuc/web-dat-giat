@@ -1,0 +1,128 @@
+/**
+ * Ca thử API POST /api/don-hang (bài 3, PR B). Em (Claude) viết sẵn; anh viết route.ts cho tới khi xanh hết.
+ * C7, C8 (SĐT +84/+86) thuộc PR C nên không có ở đây.
+ *
+ * Cách test gọi API: không cần bật web. Test gọi thẳng hàm POST trong route.ts,
+ * đưa vào một Request giống hệt cái trình duyệt gửi, rồi đọc Response trả về.
+ * Cần Postgres đang chạy (máy anh: docker compose up -d) và đã chạy npm run db:migrate.
+ */
+import { afterAll, describe, expect, it } from 'vitest';
+import { dongKetNoi, layPool } from '@/db/ket-noi';
+import { POST } from './route';
+
+afterAll(dongKetNoi);
+
+/** Mốc giờ cố định, tròn 15 phút: "ngày mai + soNgay, lúc gio:00" theo giờ máy */
+function moc(soNgay: number, gio: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1 + soNgay);
+  d.setHours(gio, 0, 0, 0);
+  return d.toISOString();
+}
+
+/** Đơn B3 của bài 2: Hỏa tốc 8 kg, Quận 7, đồ trắng → 465.000 */
+function donB3(): Record<string, unknown> {
+  return {
+    maGoi: 'hoa-toc',
+    kgUoc: 8,
+    doTrang: true,
+    khuVuc: 'Quận 7',
+    gioNhan: moc(0, 9), // ngày mai 9:00
+    gioGiao: moc(0, 14), // ngày mai 14:00 (Hỏa tốc cần 4 giờ)
+    sdt: '0901234567',
+    ghiChu: 'Ca thử C1',
+  };
+}
+
+/** Gửi body lên API như trình duyệt; body là chuỗi thì gửi nguyên chuỗi (dùng cho ca C6) */
+function gui(body: unknown): Promise<Response> {
+  return POST(
+    new Request('http://localhost/api/don-hang', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }),
+  );
+}
+
+async function demDon(): Promise<number> {
+  const kq = await layPool().query('SELECT count(*)::int AS so FROM don_hang');
+  return kq.rows[0].so;
+}
+
+/** Mã "GM-000012" → 12 */
+function soTuMa(maDon: string): number {
+  return Number(maDon.slice(3));
+}
+
+describe('POST /api/don-hang', () => {
+  it('C1: đơn B3 hợp lệ → 201, có mã GM-xxxxxx, DB lưu tong 465.000 + ghi chú', async () => {
+    const res = await gui(donB3());
+    expect(res.status).toBe(201);
+    const kq = await res.json();
+    expect(kq.maDon).toMatch(/^GM-\d{6}$/);
+
+    const dong = await layPool().query('SELECT tong, sdt, do_trang, ghi_chu FROM don_hang WHERE id = $1', [soTuMa(kq.maDon)]);
+    expect(dong.rows[0]).toEqual({ tong: 465_000, sdt: '0901234567', do_trang: true, ghi_chu: 'Ca thử C1' });
+  });
+
+  it('C2: client gửi kèm tong: 1 → máy chủ bỏ qua, vẫn lưu 465.000', async () => {
+    const res = await gui({ ...donB3(), tong: 1, tienGiat: 1 });
+    expect(res.status).toBe(201);
+    const kq = await res.json();
+    const dong = await layPool().query('SELECT tong, tien_giat FROM don_hang WHERE id = $1', [soTuMa(kq.maDon)]);
+    expect(dong.rows[0]).toEqual({ tong: 465_000, tien_giat: 360_000 });
+  });
+
+  it('C3: thiếu SĐT → 400, câu lỗi tiếng Việt, DB không thêm dòng', async () => {
+    const truoc = await demDon();
+    const body = donB3();
+    delete body.sdt;
+    const res = await gui(body);
+    expect(res.status).toBe(400);
+    expect((await res.json()).loi).toMatch(/SĐT/);
+    expect(await demDon()).toBe(truoc);
+  });
+
+  it('C4: Ưu tiên ở Quận 7 → 400 "chỉ nhận khu Gần"', async () => {
+    const res = await gui({ ...donB3(), maGoi: 'uu-tien' });
+    expect(res.status).toBe(400);
+    expect((await res.json()).loi).toContain('chỉ nhận khu Gần');
+  });
+
+  it('C5: giờ giao sớm hơn số giờ của gói → 400', async () => {
+    const res = await gui({ ...donB3(), gioGiao: moc(0, 11) }); // nhận 9:00, giao 11:00, Hỏa tốc cần 4 giờ
+    expect(res.status).toBe(400);
+    expect((await res.json()).loi).toContain('ít nhất 4 giờ');
+  });
+
+  it('C6: body không phải JSON → 400, app không sập', async () => {
+    const res = await gui('day-khong-phai-json{');
+    expect(res.status).toBe(400);
+    expect(typeof (await res.json()).loi).toBe('string');
+  });
+
+  it('C10: 2 đơn gửi liền nhau → 2 mã đơn khác nhau', async () => {
+    const [a, b] = await Promise.all([gui(donB3()), gui(donB3())]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    const [ma1, ma2] = [(await a.json()).maDon, (await b.json()).maDon];
+    expect(ma1).not.toBe(ma2);
+  });
+
+  // Để CUỐI: ca này cố ý trỏ tới một DB không tồn tại, xong thì trả lại như cũ
+  it('C9: Postgres không kết nối được → 503 "Hệ thống đang bận", không lộ lỗi nội bộ', async () => {
+    const urlThat = process.env.DATABASE_URL;
+    await dongKetNoi(); // bỏ "hồ" kết nối cũ để lần sau tạo hồ mới theo URL sai
+    process.env.DATABASE_URL = 'postgres://giatmoi:sai@127.0.0.1:1/giatmoi'; // cổng 1: không có gì chạy
+    try {
+      const res = await gui(donB3());
+      expect(res.status).toBe(503);
+      const kq = await res.json();
+      expect(kq.loi).toContain('Hệ thống đang bận');
+      expect(JSON.stringify(kq)).not.toMatch(/ECONNREFUSED|127\.0\.0\.1|postgres/i);
+    } finally {
+      await dongKetNoi();
+      process.env.DATABASE_URL = urlThat;
+    }
+  });
+});
