@@ -34,7 +34,8 @@ export default function TrangDatHang() {
   const [giao, setGiao] = useState('');
   const [sdt, setSdt] = useState('');
   const [ghiChu, setGhiChu] = useState('');
-  const [daDat, setDaDat] = useState(false);
+  const [maDon, setMaDon] = useState<string | null>(null);
+  const [dangGui, setDangGui] = useState(false);
   const [loiGui, setLoiGui] = useState<string | null>(null);
 
   // Tạm tính tính lại mỗi lần khách đổi lựa chọn (chưa chọn khu vực thì chưa tính)
@@ -47,22 +48,37 @@ export default function TrangDatHang() {
     if (b === 3) return thu(() => kiemGio(new Date(nhan), new Date(giao), maGoi, new Date()))[1];
     return kiemSdt(sdt) ? null : 'SĐT phải đủ 10 số, bắt đầu bằng 0';
   };
-
-  const datNgay = () => {
-    for (const b of [1, 2, 3, 4]) {
-      const loi = loiBuoc(b);
+  const datNgay = async () => {
+    for (let i = 1; i <= 4; i++) {
+      const loi = loiBuoc(i);
       if (loi) {
-        setLoiGui(`Bước ${b}: ${loi}`);
-        setBuoc(b);
+        setLoiGui(loi);
+        setBuoc(i);
         return;
       }
-    }
+    } 
+    setDangGui(true);
     setLoiGui(null);
-    setDaDat(true);
-  };
+    const body = { maGoi, kgUoc, doTrang, khuVuc, gioNhan: new Date(nhan).toISOString(), gioGiao: new Date(giao).toISOString(), sdt, ghiChu };
+    try {
+    const res = await fetch('/api/don-hang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (res.ok) {
+      const data = await res.json();
+      setMaDon(data.maDon);
+      setDangGui(false);
+    } else {
+      const data = await res.json();
+      setLoiGui(data.loi ?? 'Lỗi không xác định');
+      setDangGui(false);
+    }
+  } catch {
+    setLoiGui('Không kết nối được, vui lòng thử lại');
+    setDangGui(false);
+  }
+};
 
-  if (daDat && tt) {
-    return <TomTat tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={sdt} ghiChu={ghiChu} />;
+  if (maDon && tt) {
+    return <TomTat maDon={maDon} tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={sdt} ghiChu={ghiChu} />;
   }
 
   // Lỗi hiện ngay khi đang gõ: bước 1 (số kg) và bước 2 (gói Ưu tiên chọn khu Xa)
@@ -192,9 +208,10 @@ export default function TrangDatHang() {
                 Tiếp
               </button>
             ) : (
-              <button type="button" onClick={datNgay} className="rounded-lg bg-brand px-5 py-2 font-semibold text-white">
-                Đặt ngay
+              <button type="button" onClick={datNgay} className="rounded-lg bg-brand px-5 py-2 font-semibold text-white" disabled={dangGui} >
+                {dangGui ? 'Đang gửi...' : 'Đặt ngay'}
               </button>
+    
             )}
           </div>
         </section>
@@ -236,15 +253,15 @@ function BangTien({ tt }: { tt: TamTinh }) {
   );
 }
 
-type TomTatProps = { tt: TamTinh; maGoi: string; khuVuc: string; nhan: string; giao: string; sdt: string; ghiChu: string };
+type TomTatProps = { maDon: string; tt: TamTinh; maGoi: string; khuVuc: string; nhan: string; giao: string; sdt: string; ghiChu: string };
 
-function TomTat({ tt, maGoi, khuVuc, nhan, giao, sdt, ghiChu }: TomTatProps) {
+function TomTat({ maDon, tt, maGoi, khuVuc, nhan, giao, sdt, ghiChu }: TomTatProps) {
   const goi = BANG_GIA.goi.find((g) => g.ma === maGoi);
   const ghiGio = (s: string) => new Date(s).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
       <h1 className="text-2xl font-bold">Tóm tắt đơn</h1>
-      <p className="mt-2 text-sm text-amber-800">Bản học: đơn CHƯA được lưu (bài 3 mới có API + cơ sở dữ liệu).</p>
+      <p className="mt-2 text-sm text-zinc-600">Mã đơn: <b>{maDon}</b></p>
       <ul className="mt-4 space-y-1">
         <li>
           Gói: <b>{goi?.ten}</b>
