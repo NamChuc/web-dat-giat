@@ -63,11 +63,12 @@ export function tamTinh(chon: LuaChon): TamTinh {
 
 /** Một mốc giờ có nằm trong giờ mở cửa và tròn 15 phút không */
 function kiemMocGio(moc: Date, ten: string): void {
-  const phut = moc.getHours() * 60 + moc.getMinutes();
+  const gio = (moc.getUTCHours() + 7) % 24 ; // UTC+7
+  const phut = gio * 60 + moc.getUTCMinutes();
   if (phut < GIO_MO_CUA || phut > GIO_DONG_CUA) {
     throw new Error(`Giờ ${ten} phải từ 7:00 đến 22:00`);
   }
-  if (moc.getMinutes() % BUOC_PHUT !== 0 || moc.getSeconds() !== 0) {
+  if (moc.getUTCMinutes() % BUOC_PHUT !== 0 || moc.getUTCSeconds() !== 0) {
     throw new Error(`Giờ ${ten} phải tròn ${BUOC_PHUT} phút (ví dụ 9:00, 9:15)`);
   }
 }
