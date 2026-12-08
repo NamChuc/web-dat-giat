@@ -12,12 +12,10 @@ import { POST } from './route';
 
 afterAll(dongKetNoi);
 
-/** Mốc giờ cố định, tròn 15 phút: "ngày mai + soNgay, lúc gio:00" theo giờ máy */
+/** Mốc giờ tròn: "ngày mai + soNgay, lúc gio:00" theo giờ VIỆT NAM (UTC+7), không theo giờ máy */
 function moc(soNgay: number, gio: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1 + soNgay);
-  d.setHours(gio, 0, 0, 0);
-  return d.toISOString();
+  const vn = new Date(Date.now() + 7 * 3600_000); // đọc ngày/giờ VN bằng các hàm getUTC*
+  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + 1 + soNgay, gio - 7)).toISOString();
 }
 
 /** Đơn B3 của bài 2: Hỏa tốc 8 kg, Quận 7, đồ trắng → 465.000 */
