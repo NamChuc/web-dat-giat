@@ -24,7 +24,7 @@ export function ChonMoc({ nhan, giaTri, doi, soNgay, bayGio }: Props) {
     <fieldset className="block">
       <legend>{nhan}</legend>
       <div className="grid grid-cols-2 gap-3">
-        <select aria-label={`${nhan} — ngày`} value={ngay} onChange={(e) => doi(`${e.target.value}T${ngay}`)}  className={o}>
+        <select aria-label={`${nhan} — ngày`} value={ngay} onChange={(e) => doi(`${e.target.value}T$`)}  className={o}>
           <option value="">— Ngày —</option>
           {cacNgay(bayGio, soNgay).map((d) => (
             <option key={d.khoa} value={d.khoa}>
