@@ -9,10 +9,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { BANG_GIA } from '@/lib/bang-gia';
-import { kiemGio, kiemSdt, tamTinh, type TamTinh } from '@/lib/tam-tinh';
+import { kiemGio, kiemSdt, SO_NGAY_DAT_TRUOC, tamTinh, type TamTinh } from '@/lib/tam-tinh';
 import { ghiTien } from '@/lib/tien';
+import { ChonMoc } from './chon-moc';
 
 const TEN_BUOC = ['Gói giặt', 'Khu vực', 'Giờ nhận & giao', 'Liên hệ'];
+// Giờ giao có thể rơi sau ngày nhận xa nhất: cộng thêm số ngày của gói lâu nhất (Giặt chăn 48 giờ → +2 ngày)
+const SO_NGAY_GIAO = SO_NGAY_DAT_TRUOC + Math.ceil(Math.max(...BANG_GIA.goi.map((g) => g.soGio)) / 24);
 const KHU_MAU = BANG_GIA.phiGiao[0].khuVuc[0]; // dùng tạm ở bước 1 (chưa chọn khu) để kiểm riêng số kg + mã gói
 
 /** Gọi hàm có thể ném lỗi → trả về [kết quả, câu lỗi] để vẽ */
@@ -154,14 +157,8 @@ export default function TrangDatHang() {
           {buoc === 3 && (
             <>
               <p className="text-sm text-zinc-600">Mở cửa 7:00–22:00, chọn giờ tròn 15 phút, đặt trước tối đa 15 ngày.</p>
-              <label className="block">
-                Giờ nhận đồ
-                <input type="datetime-local" step={900} value={nhan} onChange={(e) => setNhan(e.target.value)} className={o} />
-              </label>
-              <label className="block">
-                Giờ giao lại
-                <input type="datetime-local" step={900} value={giao} onChange={(e) => setGiao(e.target.value)} className={o} />
-              </label>
+              <ChonMoc nhan="Giờ nhận đồ" giaTri={nhan} doi={setNhan} soNgay={SO_NGAY_DAT_TRUOC} bayGio={new Date()} />
+              <ChonMoc nhan="Giờ giao lại" giaTri={giao} doi={setGiao} soNgay={SO_NGAY_GIAO} bayGio={new Date()} />
             </>
           )}
 

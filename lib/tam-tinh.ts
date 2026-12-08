@@ -25,10 +25,10 @@ export type TamTinh = {
 
 const GOI_CHI_KHU_GAN = 'uu-tien'; // gói 2 giờ: chỉ nhận khu Gần (đi xa không kịp)
 const TEN_MUC_GAN = 'Gần';
-const GIO_MO_CUA = 7 * 60; // 7:00, tính bằng phút trong ngày
-const GIO_DONG_CUA = 22 * 60; // 22:00 (vẫn nhận/giao đúng 22:00)
-const BUOC_PHUT = 15;
-const SO_NGAY_DAT_TRUOC = 15;
+export const GIO_MO_CUA = 7 * 60; // 7:00, tính bằng phút trong ngày
+export const GIO_DONG_CUA = 22 * 60; // 22:00 (vẫn nhận/giao đúng 22:00)
+export const BUOC_PHUT = 15;
+export const SO_NGAY_DAT_TRUOC = 15;
 
 export function timGoi(maGoi: string): GoiGiat {
   const goi = BANG_GIA.goi.find((g) => g.ma === maGoi);
