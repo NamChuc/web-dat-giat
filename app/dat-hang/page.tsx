@@ -4,7 +4,8 @@
  * Bước 1 gói + kg · Bước 2 khu vực · Bước 3 giờ nhận/giao · Bước 4 SĐT + ghi chú → Đặt ngay → bảng tóm tắt.
  *
  * "use client": trang chạy trong TRÌNH DUYỆT (cần nhớ khách đang chọn gì = state).
- * Mọi phép tính/kiểm tra nằm ở lib/tam-tinh.ts; file này chỉ vẽ và gọi hàm. Bài 2 CHƯA lưu đơn (bài 3 mới có API).
+ * Mọi phép tính/kiểm tra nằm ở lib/tam-tinh.ts; file này chỉ vẽ và gọi hàm. Đặt ngay → POST /api/don-hang.
+ * Đơn điền dở lưu trong localStorage (khóa "don-dang-dien"), vào lại trang hỏi Tiếp tục / Đặt mới.
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -18,8 +19,9 @@ const TEN_BUOC = ['Gói giặt', 'Khu vực', 'Giờ nhận & giao', 'Liên hệ
 const SO_NGAY_GIAO = SO_NGAY_DAT_TRUOC + Math.ceil(Math.max(...BANG_GIA.goi.map((g) => g.soGio)) / 24);
 const KHU_MAU = BANG_GIA.phiGiao[0].khuVuc[0]; // dùng tạm ở bước 1 (chưa chọn khu) để kiểm riêng số kg + mã gói
 
-// ===== PHẦN 2: LƯU ĐƠN ĐANG ĐIỀN DỞ (anh viết các chỗ TODO; em viết sẵn khung + hộp hỏi) =====
+// ===== PHẦN 2: LƯU ĐƠN ĐANG ĐIỀN DỞ =====
 const KHOA_LUU = 'don-dang-dien'; // tên khóa trong localStorage (F12 → Application → Local Storage)
+const KHOA_MA_DON = 'maDon'; // mã đơn vừa gửi xong → lần mở trang sau thấy khóa này thì đưa form về trống (ca M7)
 
 /** Những gì cần lưu để mở lại đúng chỗ khách đang điền */
 type BanLuu = {
@@ -36,8 +38,6 @@ type BanLuu = {
 
 /** Đọc bản lưu. Không có, hoặc hỏng (ca M9: giá trị "abc") → trả về null, KHÔNG được làm sập trang */
 function docBanLuu(): BanLuu | null {
-  // TODO (b1): localStorage.getItem(KHOA_LUU) → null thì trả null
-  //            JSON.parse(...) bọc trong try/catch → lỗi thì trả null
   const banLuu = localStorage.getItem(KHOA_LUU);
   if (!banLuu) return null;
   try {
@@ -73,12 +73,11 @@ export default function TrangDatHang() {
   // ----- Phần 2 -----
   const [banCu, setBanCu] = useState<BanLuu | null>(null); // có giá trị → hiện hộp "Tiếp tục / Đặt mới"
   const [daDoc, setDaDoc] = useState(false); // false = chưa đọc bản lưu → CHƯA được ghi (kẻo ghi đè bản cũ bằng form trống)
-/** Nút "Đặt đơn mới" (và dùng lại cho ca M7) */
+
+  /** Nút "Đặt đơn mới" (và dùng lại cho ca M7): xóa bản lưu + mã đơn cũ, đưa mọi ô về mặc định */
   const datMoi = () => {
-    // TODO (c1): localStorage.removeItem(KHOA_LUU)
     localStorage.removeItem(KHOA_LUU);
-    localStorage.removeItem('maDon'); // xóa luôn để tránh ca M7 (quay lại trang) → xóa khi khách bấm "Đặt đơn mới"
-    // TODO (c3): đưa mọi state về mặc định như mấy dòng useState ở trên (buoc 1, maGoi gói đầu, …, maDon null) rồi setBanCu(null)
+    localStorage.removeItem(KHOA_MA_DON);
     setBuoc(1);
     setMaGoi(BANG_GIA.goi[0].ma);
     setKgUoc(BANG_GIA.donToiThieuKg);
@@ -91,38 +90,40 @@ export default function TrangDatHang() {
     setMaDon(null);
     setBanCu(null);
   };
+
   // (b) ĐỌC khi trang hiện ra. Chạy trong useEffect vì localStorage chỉ có ở trình duyệt.
   //     Với <Activity> của Next, effect này cũng chạy lại mỗi lần quay lại trang → chỗ xử lý ca M7.
   //     Dòng eslint-disable dưới: luật React chặn gọi setState trong effect, nhưng đọc localStorage chỉ làm được
   //     SAU khi trang lên trình duyệt (máy chủ không có localStorage) → đây là trường hợp được phép, tắt luật riêng chỗ này.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    // TODO (b2): const ban = docBanLuu(); có ban → setBanCu(ban)
     const ban = docBanLuu();
     if (ban) {
       setBanCu(ban);
     }
-    // TODO (c2, ca M7): nếu maDon đã có (đơn trước gửi xong) → đưa mọi state về mặc định (gợi ý: gọi datMoi())
-    const maDon = localStorage.getItem('maDon');
-    if (maDon) {
+    // Đơn trước đã gửi xong → đưa form về trống, không hỏi (ca M7)
+    const maDonCu = localStorage.getItem(KHOA_MA_DON);
+    if (maDonCu) {
       datMoi();
     }
-    // TODO (b3): cuối cùng setDaDoc(true)
-    setDaDoc(true);
+    setDaDoc(true); // từ giờ effect (a) mới được ghi
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // (a) LƯU mỗi lần khách đổi ô
   useEffect(() => {
-    // TODO (a1): chưa daDoc, hoặc đang hiện hộp hỏi (banCu khác null), hoặc đã gửi xong (maDon) → return, không ghi
+    // Chưa đọc bản lưu, đang hiện hộp hỏi, hoặc đã gửi xong → không ghi
     if (!daDoc || banCu || maDon) return;
-    // TODO (a2): localStorage.setItem(KHOA_LUU, JSON.stringify({ buoc, maGoi, ... đủ 9 trường của BanLuu }))
+    // Form còn y như lúc mới mở → không ghi, xóa bản lưu (kẻo lần sau hỏi oan "đơn đang điền dở bước 1")
+    if (buoc === 1 && maGoi === BANG_GIA.goi[0].ma && kgUoc === BANG_GIA.donToiThieuKg && doTrang === false && khuVuc === '' && nhan === '' && giao === '' && sdt === '' && ghiChu === '') {
+      localStorage.removeItem(KHOA_LUU);
+      return;
+    }
     localStorage.setItem(KHOA_LUU, JSON.stringify({ buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu }));
   }, [daDoc, banCu, maDon, buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu]);
 
   /** Nút "Tiếp tục đơn đang điền" */
   const tiepTuc = () => {
-    // TODO (b4): đổ banCu vào từng state: setBuoc(banCu.buoc), setMaGoi(...), ... rồi setBanCu(null)
     if (banCu) {
       setBuoc(banCu.buoc);
       setMaGoi(banCu.maGoi);
@@ -134,10 +135,8 @@ export default function TrangDatHang() {
       setSdt(banCu.sdt);
       setGhiChu(banCu.ghiChu);
       setBanCu(null);
-    }   
+    }
   };
-
-  
 
   // Tạm tính tính lại mỗi lần khách đổi lựa chọn (chưa chọn khu vực thì chưa tính)
   const [tt, loiTinh] = khuVuc ? thu(() => tamTinh({ maGoi, kgUoc, doTrang, khuVuc })) : [null, null];
@@ -157,29 +156,28 @@ export default function TrangDatHang() {
         setBuoc(i);
         return;
       }
-    } 
+    }
     setDangGui(true);
     setLoiGui(null);
     const body = { maGoi, kgUoc, doTrang, khuVuc, gioNhan: new Date(nhan).toISOString(), gioGiao: new Date(giao).toISOString(), sdt, ghiChu };
     try {
-    const res = await fetch('/api/don-hang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (res.ok) {
-      const data = await res.json();
-      setMaDon(data.maDon);
-      localStorage.removeItem(KHOA_LUU); // gửi thành công → xóa bản lưu
-      localStorage.setItem('maDon', data.maDon); // lưu tạm để ca M7 (quay lại trang) → xóa khi khách bấm "Đặt đơn mới"
-      setDangGui(false);
-      // TODO (c4): gửi thành công → xóa bản lưu (localStorage.removeItem)
-    } else {
-      const data = await res.json();
-      setLoiGui(data.loi ?? 'Lỗi không xác định');
+      const res = await fetch('/api/don-hang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (res.ok) {
+        const data = await res.json();
+        setMaDon(data.maDon);
+        localStorage.removeItem(KHOA_LUU); // gửi thành công → xóa bản lưu
+        localStorage.setItem(KHOA_MA_DON, data.maDon); // lần mở trang sau thấy khóa này → form trống (ca M7)
+        setDangGui(false);
+      } else {
+        const data = await res.json();
+        setLoiGui(data.loi ?? 'Lỗi không xác định');
+        setDangGui(false);
+      }
+    } catch {
+      setLoiGui('Không kết nối được, vui lòng thử lại');
       setDangGui(false);
     }
-  } catch {
-    setLoiGui('Không kết nối được, vui lòng thử lại');
-    setDangGui(false);
-  }
-};
+  };
 
   if (maDon && tt) {
     return <TomTat maDon={maDon} tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={sdt} ghiChu={ghiChu} />;
@@ -321,10 +319,9 @@ export default function TrangDatHang() {
                 Tiếp
               </button>
             ) : (
-              <button type="button" onClick={datNgay} className="rounded-lg bg-brand px-5 py-2 font-semibold text-white" disabled={dangGui} >
+              <button type="button" onClick={datNgay} className="rounded-lg bg-brand px-5 py-2 font-semibold text-white" disabled={dangGui}>
                 {dangGui ? 'Đang gửi...' : 'Đặt ngay'}
               </button>
-    
             )}
           </div>
         </section>
