@@ -38,7 +38,13 @@ type BanLuu = {
 function docBanLuu(): BanLuu | null {
   // TODO (b1): localStorage.getItem(KHOA_LUU) → null thì trả null
   //            JSON.parse(...) bọc trong try/catch → lỗi thì trả null
-  return null;
+  const banLuu = localStorage.getItem(KHOA_LUU);
+  if (!banLuu) return null;
+  try {
+    return JSON.parse(banLuu);
+  } catch {
+    return null;
+  }
 }
 
 /** Gọi hàm có thể ném lỗi → trả về [kết quả, câu lỗi] để vẽ */
@@ -67,7 +73,24 @@ export default function TrangDatHang() {
   // ----- Phần 2 -----
   const [banCu, setBanCu] = useState<BanLuu | null>(null); // có giá trị → hiện hộp "Tiếp tục / Đặt mới"
   const [daDoc, setDaDoc] = useState(false); // false = chưa đọc bản lưu → CHƯA được ghi (kẻo ghi đè bản cũ bằng form trống)
-
+/** Nút "Đặt đơn mới" (và dùng lại cho ca M7) */
+  const datMoi = () => {
+    // TODO (c1): localStorage.removeItem(KHOA_LUU)
+    localStorage.removeItem(KHOA_LUU);
+    localStorage.removeItem('maDon'); // xóa luôn để tránh ca M7 (quay lại trang) → xóa khi khách bấm "Đặt đơn mới"
+    // TODO (c3): đưa mọi state về mặc định như mấy dòng useState ở trên (buoc 1, maGoi gói đầu, …, maDon null) rồi setBanCu(null)
+    setBuoc(1);
+    setMaGoi(BANG_GIA.goi[0].ma);
+    setKgUoc(BANG_GIA.donToiThieuKg);
+    setDoTrang(false);
+    setKhuVuc('');
+    setNhan('');
+    setGiao('');
+    setSdt('');
+    setGhiChu('');
+    setMaDon(null);
+    setBanCu(null);
+  };
   // (b) ĐỌC khi trang hiện ra. Chạy trong useEffect vì localStorage chỉ có ở trình duyệt.
   //     Với <Activity> của Next, effect này cũng chạy lại mỗi lần quay lại trang → chỗ xử lý ca M7.
   //     Dòng eslint-disable dưới: luật React chặn gọi setState trong effect, nhưng đọc localStorage chỉ làm được
@@ -75,27 +98,46 @@ export default function TrangDatHang() {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     // TODO (b2): const ban = docBanLuu(); có ban → setBanCu(ban)
+    const ban = docBanLuu();
+    if (ban) {
+      setBanCu(ban);
+    }
     // TODO (c2, ca M7): nếu maDon đã có (đơn trước gửi xong) → đưa mọi state về mặc định (gợi ý: gọi datMoi())
+    const maDon = localStorage.getItem('maDon');
+    if (maDon) {
+      datMoi();
+    }
     // TODO (b3): cuối cùng setDaDoc(true)
+    setDaDoc(true);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // (a) LƯU mỗi lần khách đổi ô
   useEffect(() => {
     // TODO (a1): chưa daDoc, hoặc đang hiện hộp hỏi (banCu khác null), hoặc đã gửi xong (maDon) → return, không ghi
+    if (!daDoc || banCu || maDon) return;
     // TODO (a2): localStorage.setItem(KHOA_LUU, JSON.stringify({ buoc, maGoi, ... đủ 9 trường của BanLuu }))
+    localStorage.setItem(KHOA_LUU, JSON.stringify({ buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu }));
   }, [daDoc, banCu, maDon, buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu]);
 
   /** Nút "Tiếp tục đơn đang điền" */
   const tiepTuc = () => {
     // TODO (b4): đổ banCu vào từng state: setBuoc(banCu.buoc), setMaGoi(...), ... rồi setBanCu(null)
+    if (banCu) {
+      setBuoc(banCu.buoc);
+      setMaGoi(banCu.maGoi);
+      setKgUoc(banCu.kgUoc);
+      setDoTrang(banCu.doTrang);
+      setKhuVuc(banCu.khuVuc);
+      setNhan(banCu.nhan);
+      setGiao(banCu.giao);
+      setSdt(banCu.sdt);
+      setGhiChu(banCu.ghiChu);
+      setBanCu(null);
+    }   
   };
 
-  /** Nút "Đặt đơn mới" (và dùng lại cho ca M7) */
-  const datMoi = () => {
-    // TODO (c1): localStorage.removeItem(KHOA_LUU)
-    // TODO (c3): đưa mọi state về mặc định như mấy dòng useState ở trên (buoc 1, maGoi gói đầu, …, maDon null) rồi setBanCu(null)
-  };
+  
 
   // Tạm tính tính lại mỗi lần khách đổi lựa chọn (chưa chọn khu vực thì chưa tính)
   const [tt, loiTinh] = khuVuc ? thu(() => tamTinh({ maGoi, kgUoc, doTrang, khuVuc })) : [null, null];
@@ -124,6 +166,8 @@ export default function TrangDatHang() {
     if (res.ok) {
       const data = await res.json();
       setMaDon(data.maDon);
+      localStorage.removeItem(KHOA_LUU); // gửi thành công → xóa bản lưu
+      localStorage.setItem('maDon', data.maDon); // lưu tạm để ca M7 (quay lại trang) → xóa khi khách bấm "Đặt đơn mới"
       setDangGui(false);
       // TODO (c4): gửi thành công → xóa bản lưu (localStorage.removeItem)
     } else {
