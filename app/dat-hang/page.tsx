@@ -10,7 +10,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { BANG_GIA } from '@/lib/bang-gia';
-import { kiemGio, kiemSdt, SO_NGAY_DAT_TRUOC, tamTinh, type TamTinh } from '@/lib/tam-tinh';
+import { chuanHoaSdt, DAU_SO, type MaDauSo } from '@/lib/sdt';
+import { kiemGio, SO_NGAY_DAT_TRUOC, tamTinh, type TamTinh } from '@/lib/tam-tinh';
 import { ghiTien } from '@/lib/tien';
 import { ChonMoc } from './chon-moc';
 
@@ -34,6 +35,7 @@ type BanLuu = {
   giao: string;
   sdt: string;
   ghiChu: string;
+  dauSo?: MaDauSo; // PR C; bản lưu cũ chưa có → coi là +84
 };
 
 /** Đọc bản lưu. Không có, hoặc hỏng (ca M9: giá trị "abc") → trả về null, KHÔNG được làm sập trang */
@@ -64,6 +66,7 @@ export default function TrangDatHang() {
   const [khuVuc, setKhuVuc] = useState('');
   const [nhan, setNhan] = useState('');
   const [giao, setGiao] = useState('');
+  const [dauSo, setDauSo] = useState<MaDauSo>('+84');
   const [sdt, setSdt] = useState('');
   const [ghiChu, setGhiChu] = useState('');
   const [maDon, setMaDon] = useState<string | null>(null);
@@ -85,6 +88,7 @@ export default function TrangDatHang() {
     setKhuVuc('');
     setNhan('');
     setGiao('');
+    setDauSo('+84');
     setSdt('');
     setGhiChu('');
     setMaDon(null);
@@ -115,12 +119,12 @@ export default function TrangDatHang() {
     // Chưa đọc bản lưu, đang hiện hộp hỏi, hoặc đã gửi xong → không ghi
     if (!daDoc || banCu || maDon) return;
     // Form còn y như lúc mới mở → không ghi, xóa bản lưu (kẻo lần sau hỏi oan "đơn đang điền dở bước 1")
-    if (buoc === 1 && maGoi === BANG_GIA.goi[0].ma && kgUoc === BANG_GIA.donToiThieuKg && doTrang === false && khuVuc === '' && nhan === '' && giao === '' && sdt === '' && ghiChu === '') {
+    if (buoc === 1 && maGoi === BANG_GIA.goi[0].ma && kgUoc === BANG_GIA.donToiThieuKg && doTrang === false && khuVuc === '' && nhan === '' && giao === '' && dauSo === '+84' && sdt === '' && ghiChu === '') {
       localStorage.removeItem(KHOA_LUU);
       return;
     }
-    localStorage.setItem(KHOA_LUU, JSON.stringify({ buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu }));
-  }, [daDoc, banCu, maDon, buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu]);
+    localStorage.setItem(KHOA_LUU, JSON.stringify({ buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, dauSo, sdt, ghiChu }));
+  }, [daDoc, banCu, maDon, buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, dauSo, sdt, ghiChu]);
 
   /** Nút "Tiếp tục đơn đang điền" */
   const tiepTuc = () => {
@@ -132,6 +136,7 @@ export default function TrangDatHang() {
       setKhuVuc(banCu.khuVuc);
       setNhan(banCu.nhan);
       setGiao(banCu.giao);
+      setDauSo(banCu.dauSo ?? '+84');
       setSdt(banCu.sdt);
       setGhiChu(banCu.ghiChu);
       setBanCu(null);
@@ -146,7 +151,7 @@ export default function TrangDatHang() {
     if (b === 1) return thu(() => tamTinh({ maGoi, kgUoc, doTrang, khuVuc: KHU_MAU }))[1];
     if (b === 2) return khuVuc ? loiTinh : 'Chưa chọn khu vực';
     if (b === 3) return thu(() => kiemGio(new Date(nhan), new Date(giao), maGoi, new Date()))[1];
-    return kiemSdt(sdt) ? null : 'SĐT phải đủ 10 số, bắt đầu bằng 0';
+    return chuanHoaSdt(sdt, dauSo) ? null : 'SĐT di động không đúng với đầu số đã chọn';
   };
   const datNgay = async () => {
     for (let i = 1; i <= 4; i++) {
@@ -159,7 +164,7 @@ export default function TrangDatHang() {
     }
     setDangGui(true);
     setLoiGui(null);
-    const body = { maGoi, kgUoc, doTrang, khuVuc, gioNhan: new Date(nhan).toISOString(), gioGiao: new Date(giao).toISOString(), sdt, ghiChu };
+    const body = { maGoi, kgUoc, doTrang, khuVuc, gioNhan: new Date(nhan).toISOString(), gioGiao: new Date(giao).toISOString(), sdt: chuanHoaSdt(sdt, dauSo), ghiChu };
     try {
       const res = await fetch('/api/don-hang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (res.ok) {
@@ -180,7 +185,7 @@ export default function TrangDatHang() {
   };
 
   if (maDon && tt) {
-    return <TomTat maDon={maDon} tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={sdt} ghiChu={ghiChu} />;
+    return <TomTat maDon={maDon} tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={chuanHoaSdt(sdt, dauSo) ?? sdt} ghiChu={ghiChu} />;
   }
 
   // Lỗi hiện ngay khi đang gõ: bước 1 (số kg) và bước 2 (gói Ưu tiên chọn khu Xa)
@@ -278,8 +283,31 @@ export default function TrangDatHang() {
 
           {buoc === 4 && (
             <>
+            feat/sdt-quoc-te
+              <div>
+                <label htmlFor="sdt">Số điện thoại di động</label>
+                <div className="mt-1 flex gap-2">
+                  <select aria-label="Đầu số quốc gia" value={dauSo} onChange={(e) => setDauSo(e.target.value as MaDauSo)} className="rounded-lg border border-zinc-300 px-2 py-2">
+                    {DAU_SO.map((d) => (
+                      <option key={d.ma} value={d.ma}>
+                        {d.ma} {d.ten}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    id="sdt"
+                    type="tel"
+                    inputMode="numeric"
+                    value={sdt}
+                    onChange={(e) => setSdt(e.target.value)}
+                    placeholder={dauSo === '+84' ? '0901234567' : '13812345678'}
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+
               <label className="block">
-                Số điện thoại (để shipper gọi khi tới nhận đồ)
+                Số điện thoại di động (để shipper gọi khi tới nhận đồ)
                 <input
                   type="tel"
                   inputMode="numeric"
@@ -289,6 +317,7 @@ export default function TrangDatHang() {
                   className={o}
                 />
               </label>
+           main
               <label className="block">
                 Ghi chú (không bắt buộc)
                 <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} rows={3} className={o} />

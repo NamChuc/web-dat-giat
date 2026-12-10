@@ -11,7 +11,8 @@
  */
 import { layDb } from '@/db/ket-noi';
 import { donHang } from '@/db/schema';
-import { kiemGio, kiemSdt, tamTinh } from '@/lib/tam-tinh';
+import { chuanHoaSdt } from '@/lib/sdt';
+import { kiemGio, tamTinh } from '@/lib/tam-tinh';
 
 export async function POST(request: Request): Promise<Response> {
   // TODO 1: đọc body JSON. Không đọc được (không phải JSON) → 400 (ca C6)
@@ -21,8 +22,10 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json({ loi: 'Dữ liệu gửi sai (không phải JSON)' }, { status: 400 });
   }
-  // TODO 2: kiểm SĐT bằng kiemSdt; thiếu hoặc sai → 400, câu lỗi có chữ "SĐT" (ca C3)
-  if (!body.sdt || !kiemSdt(body.sdt)) {
+  // TODO 2: kiểm SĐT; thiếu hoặc sai → 400, câu lỗi có chữ "SĐT" (ca C3)
+  // PR C: nhận "+84…"/"+86…" (form gửi E.164) hoặc "0…" (coi là +84); lưu dạng E.164 (ca C7, C8)
+  const sdt = typeof body.sdt === 'string' ? chuanHoaSdt(body.sdt) : null;
+  if (!sdt) {
     return Response.json({ loi: 'SĐT không hợp lệ' }, { status: 400 });
   }
   // TODO 3: kiểm giờ bằng kiemGio(...) và tính tiền bằng tamTinh(...).
@@ -45,7 +48,7 @@ export async function POST(request: Request): Promise<Response> {
         kgUoc: body.kgUoc,
         khuVuc: body.khuVuc,
         doTrang: body.doTrang,
-        sdt: body.sdt,
+        sdt,
         ghiChu: body.ghiChu,
         gioNhan: new Date(body.gioNhan),
         gioGiao: new Date(body.gioGiao),

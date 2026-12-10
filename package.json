@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "libphonenumber-js": "^1.13.18",
     "next": "16.4.0",
     "pg": "^8.23.1",
     "react": "19.3.0",

@@ -1,6 +1,6 @@
 /**
  * Ca thử API POST /api/don-hang (bài 3, PR B). Em (Claude) viết sẵn; anh viết route.ts cho tới khi xanh hết.
- * C7, C8 (SĐT +84/+86) thuộc PR C nên không có ở đây.
+ * C7, C8 (SĐT +84/+86, PR C): DB lưu SĐT dạng E.164.
  *
  * Cách test gọi API: không cần bật web. Test gọi thẳng hàm POST trong route.ts,
  * đưa vào một Request giống hệt cái trình duyệt gửi, rồi đọc Response trả về.
@@ -61,7 +61,25 @@ describe('POST /api/don-hang', () => {
     expect(kq.maDon).toMatch(/^GM-\d{6}$/);
 
     const dong = await layPool().query('SELECT tong, sdt, do_trang, ghi_chu FROM don_hang WHERE id = $1', [soTuMa(kq.maDon)]);
-    expect(dong.rows[0]).toEqual({ tong: 465_000, sdt: '0901234567', do_trang: true, ghi_chu: 'Ca thử C1' });
+    expect(dong.rows[0]).toEqual({ tong: 465_000, sdt: '+84901234567', do_trang: true, ghi_chu: 'Ca thử C1' });
+  });
+
+  it('C7: SĐT +84901234567 → 201, DB lưu +84901234567', async () => {
+    const res = await gui({ ...donB3(), sdt: '+84901234567' });
+    expect(res.status).toBe(201);
+    const dong = await layPool().query('SELECT sdt FROM don_hang WHERE id = $1', [soTuMa((await res.json()).maDon)]);
+    expect(dong.rows[0].sdt).toBe('+84901234567');
+  });
+
+  it('C8: SĐT Trung Quốc +8613812345678 → 201, lưu nguyên; +86 mà số sai → 400', async () => {
+    const res = await gui({ ...donB3(), sdt: '+8613812345678' });
+    expect(res.status).toBe(201);
+    const dong = await layPool().query('SELECT sdt FROM don_hang WHERE id = $1', [soTuMa((await res.json()).maDon)]);
+    expect(dong.rows[0].sdt).toBe('+8613812345678');
+
+    const sai = await gui({ ...donB3(), sdt: '+86123' });
+    expect(sai.status).toBe(400);
+    expect((await sai.json()).loi).toMatch(/SĐT/);
   });
 
   it('C2: client gửi kèm tong: 1 → máy chủ bỏ qua, vẫn lưu 465.000', async () => {
