@@ -4,8 +4,8 @@ import { BANG_GIA } from '@/lib/bang-gia';
 import { kiemGio, kiemSdt, tamTinh } from '@/lib/tam-tinh';
 
 const don = (maGoi: string, kgUoc: number, khuVuc: string, doTrang = false) => ({ maGoi, kgUoc, khuVuc, doTrang });
-// new Date(năm, tháng-1, ngày, giờ, phút) = giờ địa phương
-const luc = (ngay: number, gio: number, phut = 0) => new Date(2026, 11, ngay, gio, phut);
+// Mốc giờ VIỆT NAM (UTC+7) cố định, không phụ thuộc múi giờ máy chạy test (npm test chạy TZ=UTC như máy chủ)
+const luc = (ngay: number, gio: number, phut = 0) => new Date(Date.UTC(2026, 11, ngay, gio - 7, phut));
 const BAY_GIO = luc(3, 10); // cố định "hiện tại" = 03/12/2026 10:00
 
 describe('tamTinh', () => {
@@ -60,6 +60,15 @@ describe('kiemGio', () => {
   it('B16: hiện tại 03/12 10:00 — nhận 18/12 9:00 hợp lệ, nhận 18/12 10:15 lỗi (quá 15 ngày)', () => {
     expect(() => kiemGio(luc(18, 9), luc(19, 9), 'tieu-chuan', BAY_GIO)).not.toThrow();
     expect(() => kiemGio(luc(18, 10, 15), luc(19, 11), 'tieu-chuan', BAY_GIO)).toThrow(/Ngày nhận đồ/);
+  });
+});
+
+describe('kiemGio theo giờ Việt Nam (lỗi 08/12: máy chủ UTC chặn giờ sáng)', () => {
+  it('B17: máy chủ UTC — nhận 9:00 sáng VN (02:00Z) hợp lệ; 6:45 VN (23:45Z hôm trước) lỗi; 22:00 VN (15:00Z) hợp lệ', () => {
+    const bayGio = new Date('2026-12-08T03:00:00Z'); // 08/12 10:00 VN
+    expect(() => kiemGio(new Date('2026-12-09T02:00:00Z'), new Date('2026-12-10T02:00:00Z'), 'tieu-chuan', bayGio)).not.toThrow();
+    expect(() => kiemGio(new Date('2026-12-08T23:45:00Z'), new Date('2026-12-10T02:00:00Z'), 'tieu-chuan', bayGio)).toThrow(/7:00 đến 22:00/);
+    expect(() => kiemGio(new Date('2026-12-09T15:00:00Z'), new Date('2026-12-10T15:00:00Z'), 'tieu-chuan', bayGio)).not.toThrow();
   });
 });
 

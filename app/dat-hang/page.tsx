@@ -4,16 +4,48 @@
  * Bước 1 gói + kg · Bước 2 khu vực · Bước 3 giờ nhận/giao · Bước 4 SĐT + ghi chú → Đặt ngay → bảng tóm tắt.
  *
  * "use client": trang chạy trong TRÌNH DUYỆT (cần nhớ khách đang chọn gì = state).
- * Mọi phép tính/kiểm tra nằm ở lib/tam-tinh.ts; file này chỉ vẽ và gọi hàm. Bài 2 CHƯA lưu đơn (bài 3 mới có API).
+ * Mọi phép tính/kiểm tra nằm ở lib/tam-tinh.ts; file này chỉ vẽ và gọi hàm. Đặt ngay → POST /api/don-hang.
+ * Đơn điền dở lưu trong localStorage (khóa "don-dang-dien"), vào lại trang hỏi Tiếp tục / Đặt mới.
  */
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BANG_GIA } from '@/lib/bang-gia';
-import { kiemGio, kiemSdt, tamTinh, type TamTinh } from '@/lib/tam-tinh';
+import { kiemGio, kiemSdt, SO_NGAY_DAT_TRUOC, tamTinh, type TamTinh } from '@/lib/tam-tinh';
 import { ghiTien } from '@/lib/tien';
+import { ChonMoc } from './chon-moc';
 
 const TEN_BUOC = ['Gói giặt', 'Khu vực', 'Giờ nhận & giao', 'Liên hệ'];
+// Giờ giao có thể rơi sau ngày nhận xa nhất: cộng thêm số ngày của gói lâu nhất (Giặt chăn 48 giờ → +2 ngày)
+const SO_NGAY_GIAO = SO_NGAY_DAT_TRUOC + Math.ceil(Math.max(...BANG_GIA.goi.map((g) => g.soGio)) / 24);
 const KHU_MAU = BANG_GIA.phiGiao[0].khuVuc[0]; // dùng tạm ở bước 1 (chưa chọn khu) để kiểm riêng số kg + mã gói
+
+// ===== PHẦN 2: LƯU ĐƠN ĐANG ĐIỀN DỞ =====
+const KHOA_LUU = 'don-dang-dien'; // tên khóa trong localStorage (F12 → Application → Local Storage)
+const KHOA_MA_DON = 'maDon'; // mã đơn vừa gửi xong → lần mở trang sau thấy khóa này thì đưa form về trống (ca M7)
+
+/** Những gì cần lưu để mở lại đúng chỗ khách đang điền */
+type BanLuu = {
+  buoc: number;
+  maGoi: string;
+  kgUoc: number;
+  doTrang: boolean;
+  khuVuc: string;
+  nhan: string;
+  giao: string;
+  sdt: string;
+  ghiChu: string;
+};
+
+/** Đọc bản lưu. Không có, hoặc hỏng (ca M9: giá trị "abc") → trả về null, KHÔNG được làm sập trang */
+function docBanLuu(): BanLuu | null {
+  const banLuu = localStorage.getItem(KHOA_LUU);
+  if (!banLuu) return null;
+  try {
+    return JSON.parse(banLuu);
+  } catch {
+    return null;
+  }
+}
 
 /** Gọi hàm có thể ném lỗi → trả về [kết quả, câu lỗi] để vẽ */
 function thu<T>(lam: () => T): [T | null, string | null] {
@@ -34,8 +66,77 @@ export default function TrangDatHang() {
   const [giao, setGiao] = useState('');
   const [sdt, setSdt] = useState('');
   const [ghiChu, setGhiChu] = useState('');
-  const [daDat, setDaDat] = useState(false);
+  const [maDon, setMaDon] = useState<string | null>(null);
+  const [dangGui, setDangGui] = useState(false);
   const [loiGui, setLoiGui] = useState<string | null>(null);
+
+  // ----- Phần 2 -----
+  const [banCu, setBanCu] = useState<BanLuu | null>(null); // có giá trị → hiện hộp "Tiếp tục / Đặt mới"
+  const [daDoc, setDaDoc] = useState(false); // false = chưa đọc bản lưu → CHƯA được ghi (kẻo ghi đè bản cũ bằng form trống)
+
+  /** Nút "Đặt đơn mới" (và dùng lại cho ca M7): xóa bản lưu + mã đơn cũ, đưa mọi ô về mặc định */
+  const datMoi = () => {
+    localStorage.removeItem(KHOA_LUU);
+    localStorage.removeItem(KHOA_MA_DON);
+    setBuoc(1);
+    setMaGoi(BANG_GIA.goi[0].ma);
+    setKgUoc(BANG_GIA.donToiThieuKg);
+    setDoTrang(false);
+    setKhuVuc('');
+    setNhan('');
+    setGiao('');
+    setSdt('');
+    setGhiChu('');
+    setMaDon(null);
+    setBanCu(null);
+  };
+
+  // (b) ĐỌC khi trang hiện ra. Chạy trong useEffect vì localStorage chỉ có ở trình duyệt.
+  //     Với <Activity> của Next, effect này cũng chạy lại mỗi lần quay lại trang → chỗ xử lý ca M7.
+  //     Dòng eslint-disable dưới: luật React chặn gọi setState trong effect, nhưng đọc localStorage chỉ làm được
+  //     SAU khi trang lên trình duyệt (máy chủ không có localStorage) → đây là trường hợp được phép, tắt luật riêng chỗ này.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    const ban = docBanLuu();
+    if (ban) {
+      setBanCu(ban);
+    }
+    // Đơn trước đã gửi xong → đưa form về trống, không hỏi (ca M7)
+    const maDonCu = localStorage.getItem(KHOA_MA_DON);
+    if (maDonCu) {
+      datMoi();
+    }
+    setDaDoc(true); // từ giờ effect (a) mới được ghi
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // (a) LƯU mỗi lần khách đổi ô
+  useEffect(() => {
+    // Chưa đọc bản lưu, đang hiện hộp hỏi, hoặc đã gửi xong → không ghi
+    if (!daDoc || banCu || maDon) return;
+    // Form còn y như lúc mới mở → không ghi, xóa bản lưu (kẻo lần sau hỏi oan "đơn đang điền dở bước 1")
+    if (buoc === 1 && maGoi === BANG_GIA.goi[0].ma && kgUoc === BANG_GIA.donToiThieuKg && doTrang === false && khuVuc === '' && nhan === '' && giao === '' && sdt === '' && ghiChu === '') {
+      localStorage.removeItem(KHOA_LUU);
+      return;
+    }
+    localStorage.setItem(KHOA_LUU, JSON.stringify({ buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu }));
+  }, [daDoc, banCu, maDon, buoc, maGoi, kgUoc, doTrang, khuVuc, nhan, giao, sdt, ghiChu]);
+
+  /** Nút "Tiếp tục đơn đang điền" */
+  const tiepTuc = () => {
+    if (banCu) {
+      setBuoc(banCu.buoc);
+      setMaGoi(banCu.maGoi);
+      setKgUoc(banCu.kgUoc);
+      setDoTrang(banCu.doTrang);
+      setKhuVuc(banCu.khuVuc);
+      setNhan(banCu.nhan);
+      setGiao(banCu.giao);
+      setSdt(banCu.sdt);
+      setGhiChu(banCu.ghiChu);
+      setBanCu(null);
+    }
+  };
 
   // Tạm tính tính lại mỗi lần khách đổi lựa chọn (chưa chọn khu vực thì chưa tính)
   const [tt, loiTinh] = khuVuc ? thu(() => tamTinh({ maGoi, kgUoc, doTrang, khuVuc })) : [null, null];
@@ -47,22 +148,39 @@ export default function TrangDatHang() {
     if (b === 3) return thu(() => kiemGio(new Date(nhan), new Date(giao), maGoi, new Date()))[1];
     return kiemSdt(sdt) ? null : 'SĐT phải đủ 10 số, bắt đầu bằng 0';
   };
-
-  const datNgay = () => {
-    for (const b of [1, 2, 3, 4]) {
-      const loi = loiBuoc(b);
+  const datNgay = async () => {
+    for (let i = 1; i <= 4; i++) {
+      const loi = loiBuoc(i);
       if (loi) {
-        setLoiGui(`Bước ${b}: ${loi}`);
-        setBuoc(b);
+        setLoiGui(loi);
+        setBuoc(i);
         return;
       }
     }
+    setDangGui(true);
     setLoiGui(null);
-    setDaDat(true);
+    const body = { maGoi, kgUoc, doTrang, khuVuc, gioNhan: new Date(nhan).toISOString(), gioGiao: new Date(giao).toISOString(), sdt, ghiChu };
+    try {
+      const res = await fetch('/api/don-hang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (res.ok) {
+        const data = await res.json();
+        setMaDon(data.maDon);
+        localStorage.removeItem(KHOA_LUU); // gửi thành công → xóa bản lưu
+        localStorage.setItem(KHOA_MA_DON, data.maDon); // lần mở trang sau thấy khóa này → form trống (ca M7)
+        setDangGui(false);
+      } else {
+        const data = await res.json();
+        setLoiGui(data.loi ?? 'Lỗi không xác định');
+        setDangGui(false);
+      }
+    } catch {
+      setLoiGui('Không kết nối được, vui lòng thử lại');
+      setDangGui(false);
+    }
   };
 
-  if (daDat && tt) {
-    return <TomTat tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={sdt} ghiChu={ghiChu} />;
+  if (maDon && tt) {
+    return <TomTat maDon={maDon} tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={sdt} ghiChu={ghiChu} />;
   }
 
   // Lỗi hiện ngay khi đang gõ: bước 1 (số kg) và bước 2 (gói Ưu tiên chọn khu Xa)
@@ -72,6 +190,21 @@ export default function TrangDatHang() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
       <h1 className="text-2xl font-bold">Đặt hàng</h1>
+
+      {/* Hộp hỏi khi có đơn đang điền dở (em viết sẵn; chỉ hiện khi banCu có giá trị) */}
+      {banCu && (
+        <div role="dialog" className="mt-6 rounded-xl border border-brand bg-brand-nhat p-4">
+          <p className="font-semibold">Bạn có một đơn đang điền dở (đang ở bước {banCu.buoc}).</p>
+          <div className="mt-3 flex gap-3">
+            <button type="button" onClick={tiepTuc} className="rounded-lg bg-brand px-5 py-2 text-white">
+              Tiếp tục đơn đang điền
+            </button>
+            <button type="button" onClick={datMoi} className="rounded-lg border border-zinc-300 bg-white px-5 py-2">
+              Đặt đơn mới
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Thanh bước: bấm vào bước đã qua để quay lại */}
       <ol className="mt-6 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
@@ -138,14 +271,8 @@ export default function TrangDatHang() {
           {buoc === 3 && (
             <>
               <p className="text-sm text-zinc-600">Mở cửa 7:00–22:00, chọn giờ tròn 15 phút, đặt trước tối đa 15 ngày.</p>
-              <label className="block">
-                Giờ nhận đồ
-                <input type="datetime-local" step={900} value={nhan} onChange={(e) => setNhan(e.target.value)} className={o} />
-              </label>
-              <label className="block">
-                Giờ giao lại
-                <input type="datetime-local" step={900} value={giao} onChange={(e) => setGiao(e.target.value)} className={o} />
-              </label>
+              <ChonMoc nhan="Giờ nhận đồ" giaTri={nhan} doi={setNhan} soNgay={SO_NGAY_DAT_TRUOC} bayGio={new Date()} />
+              <ChonMoc nhan="Giờ giao lại" giaTri={giao} doi={setGiao} soNgay={SO_NGAY_GIAO} bayGio={new Date()} />
             </>
           )}
 
@@ -192,8 +319,8 @@ export default function TrangDatHang() {
                 Tiếp
               </button>
             ) : (
-              <button type="button" onClick={datNgay} className="rounded-lg bg-brand px-5 py-2 font-semibold text-white">
-                Đặt ngay
+              <button type="button" onClick={datNgay} className="rounded-lg bg-brand px-5 py-2 font-semibold text-white" disabled={dangGui}>
+                {dangGui ? 'Đang gửi...' : 'Đặt ngay'}
               </button>
             )}
           </div>
@@ -236,15 +363,15 @@ function BangTien({ tt }: { tt: TamTinh }) {
   );
 }
 
-type TomTatProps = { tt: TamTinh; maGoi: string; khuVuc: string; nhan: string; giao: string; sdt: string; ghiChu: string };
+type TomTatProps = { maDon: string; tt: TamTinh; maGoi: string; khuVuc: string; nhan: string; giao: string; sdt: string; ghiChu: string };
 
-function TomTat({ tt, maGoi, khuVuc, nhan, giao, sdt, ghiChu }: TomTatProps) {
+function TomTat({ maDon, tt, maGoi, khuVuc, nhan, giao, sdt, ghiChu }: TomTatProps) {
   const goi = BANG_GIA.goi.find((g) => g.ma === maGoi);
   const ghiGio = (s: string) => new Date(s).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
       <h1 className="text-2xl font-bold">Tóm tắt đơn</h1>
-      <p className="mt-2 text-sm text-amber-800">Bản học: đơn CHƯA được lưu (bài 3 mới có API + cơ sở dữ liệu).</p>
+      <p className="mt-2 text-sm text-zinc-600">Mã đơn: <b>{maDon}</b></p>
       <ul className="mt-4 space-y-1">
         <li>
           Gói: <b>{goi?.ten}</b>
