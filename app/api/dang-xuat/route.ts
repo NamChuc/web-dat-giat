@@ -11,11 +11,30 @@
  * import { TEN_COOKIE, xoaPhien } from '@/lib/phien';
  * import { LoiRedis } from '@/lib/redis';
  */
+import { TEN_COOKIE, xoaPhien } from '@/lib/phien';
+import { LoiRedis } from '@/lib/redis';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function POST(request: NextRequest): Promise<Response> {
   // TODO b6a: idPhien = request.cookies.get(TEN_COOKIE)?.value
+  const idPhien = request.cookies.get(TEN_COOKIE)?.value;
   // TODO b6b: có idPhien → await xoaPhien(idPhien). Redis lỗi → console.error + 503 'Hệ thống đang bận, vui lòng thử lại sau'
+  if (idPhien) {
+    try {
+      await xoaPhien(idPhien);
+    } catch (loi) {
+      if (loi instanceof LoiRedis) {
+        console.error('[dang-xuat]', loi);
+        return NextResponse.json(
+          { loi: 'Hệ thống đang bận, vui lòng thử lại sau' },
+          { status: 503 },
+        );
+      }
+      throw loi; 
+    }
+  }
   // TODO b6c: res = NextResponse.json({ ok: true }); res.cookies.delete(TEN_COOKIE); return res
-  return NextResponse.json({ loi: `Chưa viết — TODO b6 (${request.method})` }, { status: 501 });
-}
+  const res = NextResponse.json({ ok: true });
+  res.cookies.delete(TEN_COOKIE);
+  return res;
+} 
