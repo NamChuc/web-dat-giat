@@ -23,7 +23,6 @@ import { layPool } from '@/db/ket-noi';            // hoặc layDb + nhanVien n�
 import { kiemMatKhau } from '@/lib/mat-khau';
 import { HAN_PHIEN_GIAY, taoPhien, TEN_COOKIE } from '@/lib/phien';
 import { biKhoa, ghiSai, xoaSai } from '@/lib/dem-sai';
-import { LoiRedis } from '@/lib/redis';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const CAU_SAI = 'Sai tên đăng nhập hoặc mật khẩu';
@@ -78,16 +77,12 @@ export async function POST(request: NextRequest): Promise<Response> {
         httpOnly: true,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
-        path: /
+        path: '/',
         maxAge: HAN_PHIEN_GIAY,
       });
       return res;
-      } else {  
-    // TODO b5f: ghi lỗi gốc bằng console.error, trả 503 CAU_BAN (Redis tắt → LoiRedis; Postgres tắt → lỗi pg)
-        console.error(loi);
-        return NextResponse.json({ loi: CAU_BAN }, { status: 503 });
-      }
-    }
+       // TODO b5f: ghi lỗi gốc bằng console.error, trả 503 CAU_BAN (Redis tắt → LoiRedis; Postgres tắt → lỗi pg)
+    
   } catch (loi) {
     console.error(loi);
     return NextResponse.json({ loi: CAU_BAN }, { status: 503 });

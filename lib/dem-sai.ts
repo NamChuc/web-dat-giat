@@ -29,8 +29,8 @@ export function khoaSai(tenDangNhap: string): string {
 export async function biKhoa(tenDangNhap: string): Promise<boolean> {
   // TODO b4a: đọc khoaSai(ten) → Number(... ?? 0) >= SO_LAN_TOI_DA
   const redis = await layRedis();
-  const soLan = await redis.get(khoaSai(tenDangNhap)) ?? '0);
-  return soLan >= SO_LAN_TOI_DA;
+  const soLan = await redis.get(khoaSai(tenDangNhap)) ?? '0';
+  return Number(soLan) >= SO_LAN_TOI_DA;
 }
 
 /** Ghi thêm 1 lần sai. */
