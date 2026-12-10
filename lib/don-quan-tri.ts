@@ -37,7 +37,7 @@ export async function layDanhSachDon(loc?: TrangThai): Promise<DongDon[]> {
     `SELECT id, ma_goi, kg_tinh, khu_vuc, sdt, gio_nhan, tong, trang_thai, tao_luc
        FROM don_hang
       WHERE ($1::varchar IS NULL OR trang_thai = $1)
-      ORDER BY tao_luc ASC, id ASC
+      ORDER BY tao_luc DESC, id DESC
       LIMIT ${SO_DON_TOI_DA}`,
     [loc ?? null],
   );

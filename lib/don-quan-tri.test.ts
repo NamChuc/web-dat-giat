@@ -45,6 +45,20 @@ describe('lib/don-quan-tri', () => {
     expect(ds.some((d) => d.id === idGiat)).toBe(true);
   });
 
+  it('Q7 (thứ tự): đơn mới nhất lên trước — đơn chèn sau đứng trước đơn chèn trước, cả danh sách giảm dần', async () => {
+    // Không kiểm "ds[0] là đơn của mình": các file test chạy song song cũng chèn đơn cùng lúc.
+    const idCu = await chenDonThu('moi');
+    const idMoi = await chenDonThu('moi');
+    const ds = await layDanhSachDon();
+    const viTriMoi = ds.findIndex((d) => d.id === idMoi);
+    const viTriCu = ds.findIndex((d) => d.id === idCu);
+    expect(viTriMoi).toBeGreaterThanOrEqual(0); // ASC + LIMIT 100 sẽ cắt mất đơn mới → -1
+    expect(viTriMoi).toBeLessThan(viTriCu);
+    for (let i = 1; i < ds.length; i++) {
+      expect(ds[i - 1].taoLuc.getTime()).toBeGreaterThanOrEqual(ds[i].taoLuc.getTime());
+    }
+  });
+
   it('Q8: moi → da-nhan lưu vào DB', async () => {
     const id = await chenDonThu('moi');
     expect(await doiTrangThai(id, 'da-nhan')).toEqual({ ok: true, tu: 'moi', den: 'da-nhan' });
