@@ -15,6 +15,13 @@
       "when": 1796874179726,
       "tag": "0001_bored_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796889176210,
+      "tag": "0002_them_trang_thai_don",
+      "breakpoints": true
     }
   ]
 }

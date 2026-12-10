@@ -1,0 +1,1 @@
+ALTER TABLE "don_hang" ADD COLUMN "trang_thai" varchar(20) DEFAULT 'moi' NOT NULL;
