@@ -1,7 +1,8 @@
 'use client';
 /**
  * app/dat-hang/page.tsx — FORM ĐẶT HÀNG 4 BƯỚC (bài 2). Địa chỉ "/dat-hang".
- * Bước 1 gói + kg · Bước 2 khu vực · Bước 3 giờ nhận/giao · Bước 4 SĐT + ghi chú → Đặt ngay → bảng tóm tắt.
+ * Bước 1 gói + kg · Bước 2 khu vực · Bước 3 giờ nhận/giao · Bước 4 SĐT + ghi chú → Đặt ngay
+ * → (bài 5) nhập mã OTP gửi về SĐT → bảng tóm tắt. Đơn chưa nhập mã = cho-xac-thuc, nhân viên chưa thấy.
  *
  * "use client": trang chạy trong TRÌNH DUYỆT (cần nhớ khách đang chọn gì = state).
  * Mọi phép tính/kiểm tra nằm ở lib/tam-tinh.ts; file này chỉ vẽ và gọi hàm. Đặt ngay → POST /api/don-hang.
@@ -9,6 +10,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import ONhapOtp from '../o-nhap-otp';
 import { BANG_GIA } from '@/lib/bang-gia';
 import { chuanHoaSdt, DAU_SO, type MaDauSo } from '@/lib/sdt';
 import { kiemGio, SO_NGAY_DAT_TRUOC, tamTinh, type TamTinh } from '@/lib/tam-tinh';
@@ -70,6 +72,7 @@ export default function TrangDatHang() {
   const [sdt, setSdt] = useState('');
   const [ghiChu, setGhiChu] = useState('');
   const [maDon, setMaDon] = useState<string | null>(null);
+  const [daXacThuc, setDaXacThuc] = useState(false); // bài 5: đã nhập đúng OTP chưa
   const [dangGui, setDangGui] = useState(false);
   const [loiGui, setLoiGui] = useState<string | null>(null);
 
@@ -184,6 +187,17 @@ export default function TrangDatHang() {
     }
   };
 
+  if (maDon && tt && !daXacThuc) {
+    return (
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
+        <h1 className="text-2xl font-bold">Xác nhận số điện thoại</h1>
+        <p className="mt-2 text-sm text-zinc-600">
+          Đơn <b>{maDon}</b> đã lưu. Nhập mã để tiệm nhận đơn — sau 30 phút chưa xác nhận, đơn tự hủy.
+        </p>
+        <ONhapOtp sdt={chuanHoaSdt(sdt, dauSo) ?? sdt} onXong={() => setDaXacThuc(true)} />
+      </main>
+    );
+  }
   if (maDon && tt) {
     return <TomTat maDon={maDon} tt={tt} maGoi={maGoi} khuVuc={khuVuc} nhan={nhan} giao={giao} sdt={chuanHoaSdt(sdt, dauSo) ?? sdt} ghiChu={ghiChu} />;
   }

@@ -1,9 +1,11 @@
-// Ca T1 (bài 4, PR C): luật chuyển trạng thái. Viết TAY danh sách cặp đúng (không chép lại bảng BUOC_TIEP)
+// Ca T1 (bài 4, PR C) + T4 (bài 5: thêm cho-xac-thuc): luật chuyển trạng thái. Viết TAY danh sách cặp đúng (không chép lại bảng BUOC_TIEP)
 // để nếu ai sửa nhầm bảng thì test bắt được.
 import { describe, expect, it } from 'vitest';
-import { TRANG_THAI, buocTiep, duocChuyen, laTrangThai, type TrangThai } from './trang-thai';
+import { TRANG_THAI, TRANG_THAI_QUAN_TRI, buocTiep, duocChuyen, laTrangThai, type TrangThai } from './trang-thai';
 
 const CAP_DUNG: [TrangThai, TrangThai][] = [
+  ['cho-xac-thuc', 'moi'],
+  ['cho-xac-thuc', 'huy'],
   ['moi', 'da-nhan'],
   ['moi', 'huy'],
   ['da-nhan', 'dang-giat'],
@@ -13,11 +15,11 @@ const CAP_DUNG: [TrangThai, TrangThai][] = [
 ];
 
 describe('T1: luật chuyển trạng thái', () => {
-  it('6 cặp đúng luật → true', () => {
+  it('8 cặp đúng luật → true', () => {
     for (const [tu, den] of CAP_DUNG) expect(duocChuyen(tu, den), `${tu} → ${den}`).toBe(true);
   });
 
-  it('30 cặp còn lại (đủ 6×6 trừ 6 cặp đúng) → false', () => {
+  it('41 cặp còn lại (đủ 7×7 trừ 8 cặp đúng) → false', () => {
     let dem = 0;
     for (const tu of TRANG_THAI) {
       for (const den of TRANG_THAI) {
@@ -26,7 +28,7 @@ describe('T1: luật chuyển trạng thái', () => {
         dem++;
       }
     }
-    expect(dem).toBe(30);
+    expect(dem).toBe(41);
   });
 
   it('Q9: xong → moi bị chặn; xong và huy là trạng thái cuối', () => {
@@ -38,6 +40,12 @@ describe('T1: luật chuyển trạng thái', () => {
   it('Đã vào máy giặt thì không hủy được nữa', () => {
     expect(duocChuyen('dang-giat', 'huy')).toBe(false);
     expect(duocChuyen('dang-giao', 'huy')).toBe(false);
+  });
+
+  it('T4: không quay về cho-xac-thuc; quản trị không thấy trạng thái này', () => {
+    for (const tu of TRANG_THAI) expect(duocChuyen(tu, 'cho-xac-thuc'), tu).toBe(false);
+    expect(TRANG_THAI_QUAN_TRI).not.toContain('cho-xac-thuc');
+    expect(TRANG_THAI_QUAN_TRI).toHaveLength(6);
   });
 
   it('laTrangThai chặn chuỗi rác', () => {

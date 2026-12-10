@@ -1,5 +1,6 @@
 /**
  * lib/don-quan-tri.ts — đọc / đổi đơn cho trang quản trị (bài 4, PR C).
+ * Đơn cho-xac-thuc (khách chưa nhập OTP, bài 5) bị ẩn: không có trong danh sách, không đổi được (coi như không có).
  * Chỉ gọi từ chỗ ĐÃ kiểm phiên nhân viên (trang /quan-tri, API /api/quan-tri/...). File này không tự kiểm phiên.
  *
  * Viết SQL thô qua layPool() (giống lib/xac-thuc.ts) để đọc được đúng câu lệnh gửi xuống Postgres.
@@ -36,7 +37,8 @@ export async function layDanhSachDon(loc?: TrangThai): Promise<DongDon[]> {
   const kq = await layPool().query(
     `SELECT id, ma_goi, kg_tinh, khu_vuc, sdt, gio_nhan, tong, trang_thai, tao_luc
        FROM don_hang
-      WHERE ($1::varchar IS NULL OR trang_thai = $1)
+      WHERE trang_thai <> 'cho-xac-thuc'
+        AND ($1::varchar IS NULL OR trang_thai = $1)
       ORDER BY tao_luc DESC, id DESC
       LIMIT ${SO_DON_TOI_DA}`,
     [loc ?? null],
@@ -74,6 +76,7 @@ export async function doiTrangThai(id: number, den: TrangThai): Promise<KetQuaDo
   if (doc.rowCount === 0) return { ok: false, ma: 'khong-co' };
 
   const tu = doc.rows[0].trang_thai;
+  if (tu === 'cho-xac-thuc') return { ok: false, ma: 'khong-co' }; // nhân viên không được duyệt thay khách
   if (!laTrangThai(tu) || !duocChuyen(tu, den)) return { ok: false, ma: 'sai-luat', tu, den };
 
   const ghi = await pool.query(

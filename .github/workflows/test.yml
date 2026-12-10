@@ -34,6 +34,7 @@ jobs:
     env:
       DATABASE_URL: postgres://giatmoi:chi-dung-cho-ci@localhost:5432/giatmoi
       REDIS_URL: redis://localhost:6379
+      OTP_BI_MAT: chi-de-chay-test-tren-ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
