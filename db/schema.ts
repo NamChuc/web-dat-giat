@@ -15,6 +15,9 @@ export const donHang = pgTable('don_hang', {
   phiGiao: integer('phi_giao').notNull(),
   tong: integer('tong').notNull(),
   taoLuc: timestamp('tao_luc', { withTimezone: true }).notNull().defaultNow(),
+  // Bài 4 PR C: moi → da-nhan → dang-giat → dang-giao → xong (huy khi moi/da-nhan). Luật: lib/trang-thai.ts.
+  // Đơn đã có trước migration tự nhận 'moi' (DEFAULT).
+  trangThai: varchar('trang_thai', { length: 20 }).notNull().default('moi'),
 });
 
 // TODO b1 (anh, bài 4): bảng nhan_vien — nhân viên tiệm, đăng nhập trang quản trị.

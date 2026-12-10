@@ -1,0 +1,177 @@
+{
+  "id": "46effae4-9b5d-41bc-9019-98d321ed395f",
+  "prevId": "fbe75148-05cd-471b-886b-fbea4c0fcdbf",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.don_hang": {
+      "name": "don_hang",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ma_goi": {
+          "name": "ma_goi",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kg_uoc": {
+          "name": "kg_uoc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "do_trang": {
+          "name": "do_trang",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "khu_vuc": {
+          "name": "khu_vuc",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gio_nhan": {
+          "name": "gio_nhan",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gio_giao": {
+          "name": "gio_giao",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sdt": {
+          "name": "sdt",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ghi_chu": {
+          "name": "ghi_chu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kg_tinh": {
+          "name": "kg_tinh",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tien_giat": {
+          "name": "tien_giat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phu_phi": {
+          "name": "phu_phi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phi_giao": {
+          "name": "phi_giao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tong": {
+          "name": "tong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "trang_thai": {
+          "name": "trang_thai",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'moi'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.nhan_vien": {
+      "name": "nhan_vien",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ten_dang_nhap": {
+          "name": "ten_dang_nhap",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mat_khau_bam": {
+          "name": "mat_khau_bam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "nhan_vien_ten_dang_nhap_unique": {
+          "name": "nhan_vien_ten_dang_nhap_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "ten_dang_nhap"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
