@@ -29,7 +29,7 @@ export function khoaSai(tenDangNhap: string): string {
 export async function biKhoa(tenDangNhap: string): Promise<boolean> {
   // TODO b4a: đọc khoaSai(ten) → Number(... ?? 0) >= SO_LAN_TOI_DA
   const redis = await layRedis();
-  const soLan = Number(await redis.get(khoaSai(tenDangNhap)) ?? '0');
+  const soLan = await redis.get(khoaSai(tenDangNhap)) ?? '0);
   return soLan >= SO_LAN_TOI_DA;
 }
 
@@ -37,7 +37,7 @@ export async function biKhoa(tenDangNhap: string): Promise<boolean> {
 export async function ghiSai(tenDangNhap: string): Promise<void> {
   // TODO b4b: soLan = incr(khoaSai(ten)); soLan === 1 → expire(khoaSai(ten), KHOA_GIAY)
   const redis = await layRedis();
-  const soLan = Number(await redis.incr(khoaSai(tenDangNhap)));
+  const soLan = await redis.incr(khoaSai(tenDangNhap));
   if (soLan === 1) {
     await redis.expire(khoaSai(tenDangNhap), KHOA_GIAY);
   }
