@@ -283,6 +283,7 @@ export default function TrangDatHang() {
 
           {buoc === 4 && (
             <>
+            feat/sdt-quoc-te
               <div>
                 <label htmlFor="sdt">Số điện thoại di động</label>
                 <div className="mt-1 flex gap-2">
@@ -304,6 +305,19 @@ export default function TrangDatHang() {
                   />
                 </div>
               </div>
+
+              <label className="block">
+                Số điện thoại di động (để shipper gọi khi tới nhận đồ)
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={sdt}
+                  onChange={(e) => setSdt(e.target.value)}
+                  placeholder="Ví dụ: 0901234567"
+                  className={o}
+                />
+              </label>
+           main
               <label className="block">
                 Ghi chú (không bắt buộc)
                 <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} rows={3} className={o} />
