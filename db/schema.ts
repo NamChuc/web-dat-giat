@@ -16,3 +16,12 @@ export const donHang = pgTable('don_hang', {
   tong: integer('tong').notNull(),
   taoLuc: timestamp('tao_luc', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// TODO b1 (anh, bài 4): bảng nhan_vien — nhân viên tiệm, đăng nhập trang quản trị.
+//   Viết `export const nhanVien = pgTable('nhan_vien', { ... })` giống cách anh viết donHang ở trên, 4 cột:
+//   - id            : serial, khóa chính
+//   - tenDangNhap   : cột 'ten_dang_nhap', varchar dài 50, bắt buộc, KHÔNG TRÙNG (.unique()) — lệnh seed + test dựa vào đây
+//   - matKhauBam    : cột 'mat_khau_bam', text, bắt buộc — chỉ lưu chuỗi băm, không bao giờ lưu mật khẩu thô
+//   - taoLuc        : cột 'tao_luc', timestamp có múi giờ, bắt buộc, mặc định giờ hiện tại
+//   Viết xong: npm run db:generate → mở file .sql mới trong db/migrations đọc xem → npm run db:migrate
+//   Kiểm: docker compose exec db psql -U giatmoi -c '\d nhan_vien'
