@@ -279,13 +279,13 @@ export default function TrangDatHang() {
           {buoc === 4 && (
             <>
               <label className="block">
-                Số điện thoại
+                Số điện thoại (để shipper gọi khi tới nhận đồ)
                 <input
                   type="tel"
                   inputMode="numeric"
                   value={sdt}
                   onChange={(e) => setSdt(e.target.value)}
-                  placeholder="0901234567"
+                  placeholder="Ví dụ: 0901234567"
                   className={o}
                 />
               </label>
