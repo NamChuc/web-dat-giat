@@ -1,0 +1,9 @@
+# CODEOWNERS — PR sửa tới đường dẫn nào thì GitHub tự gắn ai vào danh sách duyệt.
+# Cú pháp: <đường dẫn> <@tài khoản>. Đọc thêm: docs GitHub "About code owners".
+#
+# Riêng code tính tiền / dữ liệu (lib/, db/) và CI (.github/): bắt buộc trưởng nhóm NamChuc duyệt
+/lib/      @NamChuc
+/db/       @NamChuc
+/.github/  @NamChuc
+# Mọi file còn lại: đồng đội NamChuc1 xem
+*          @NamChuc1

@@ -7,7 +7,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # Máy CI bật kèm 1 Postgres riêng (mất khi chạy xong) để test có DB thật
+    # Máy CI bật kèm 1 Postgres + 1 Redis riêng (mất khi chạy xong) để test có DB thật
     services:
       postgres:
         image: postgres:17
@@ -22,8 +22,18 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgres://giatmoi:chi-dung-cho-ci@localhost:5432/giatmoi
+      REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
