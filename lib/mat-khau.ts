@@ -37,10 +37,13 @@ export async function bamMatKhau(matKhau: string): Promise<string> {
 /** Kiểm mật khẩu khách nhập có khớp chuỗi băm trong DB không. Chuỗi hỏng/sai định dạng → false (không ném lỗi). */
 export async function kiemMatKhau(matKhau: string, chuoiBam: string): Promise<boolean> {
   // TODO b2d: tách chuoiBam theo dấu '$' → 3 phần [ten, muoiHex, bamHex]; ten khác 'scrypt' hoặc thiếu phần → false
-  const [ten, muoiHex, bamHex] = chuoiBam.split('$');
-  if (ten !== 'scrypt') {
+  const phan = chuoiBam.split('$');
+  if (phan.length !== 3 || phan[0] !== 'scrypt') {
     return false;
   }
+  const muoiHex = phan[1];
+  const bamHex = phan[2];
+  
   // TODO b2e: băm lại matKhau bằng CHÍNH muối đó: Buffer.from(muoiHex, 'hex') → scryptAsync(...)
   const muoi = Buffer.from(muoiHex, 'hex');
   const ketQua = await scryptAsync(matKhau, muoi, DO_DAI_BAM);
