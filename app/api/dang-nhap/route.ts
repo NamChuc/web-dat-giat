@@ -52,7 +52,6 @@ export async function POST(request: NextRequest): Promise<Response> {
     }
     // TODO b5b: lấy id + mat_khau_bam của nhân viên theo tenDangNhap.
     //           Dùng tham số ($1 với layPool().query, hoặc eq() với Drizzle) — KHÔNG nối chuỗi vào câu SQL (chống SQL injection).
-    try {
       const kq = await layPool().query(
         `SELECT id, mat_khau_bam FROM nhan_vien WHERE ten_dang_nhap = $1`,
         [tenDangNhap],
@@ -79,14 +78,10 @@ export async function POST(request: NextRequest): Promise<Response> {
         httpOnly: true,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
+        path: /
         maxAge: HAN_PHIEN_GIAY,
       });
       return res;
-    } catch (loi) {
-      if (loi instanceof LoiRedis) {
-        // TODO b5e: Redis lỗi → 503 CAU_BAN
-        console.error(loi);
-        return NextResponse.json({ loi: CAU_BAN }, { status: 503 });
       } else {  
     // TODO b5f: ghi lỗi gốc bằng console.error, trả 503 CAU_BAN (Redis tắt → LoiRedis; Postgres tắt → lỗi pg)
         console.error(loi);
