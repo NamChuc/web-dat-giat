@@ -25,3 +25,9 @@ export const donHang = pgTable('don_hang', {
 //   - taoLuc        : cột 'tao_luc', timestamp có múi giờ, bắt buộc, mặc định giờ hiện tại
 //   Viết xong: npm run db:generate → mở file .sql mới trong db/migrations đọc xem → npm run db:migrate
 //   Kiểm: docker compose exec db psql -U giatmoi -c '\d nhan_vien'
+export const nhanVien = pgTable('nhan_vien', {
+  id: serial('id').primaryKey(),
+  tenDangNhap: varchar('ten_dang_nhap', { length: 50 }).notNull().unique(),
+  matKhauBam: text('mat_khau_bam').notNull(),
+  taoLuc: timestamp('tao_luc', { withTimezone: true }).notNull().defaultNow(),
+});
