@@ -8,9 +8,14 @@
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { dongKetNoi, layPool } from '@/db/ket-noi';
+import { dongRedis } from '@/lib/redis';
 import { POST } from './route';
 
-afterAll(dongKetNoi);
+// Bài 5: API gửi OTP qua Redis → đóng cả Redis để test không treo
+afterAll(async () => {
+  await dongKetNoi();
+  await dongRedis();
+});
 
 /** Mốc giờ tròn: "ngày mai + soNgay, lúc gio:00" theo giờ VIỆT NAM (UTC+7), không theo giờ máy */
 function moc(soNgay: number, gio: number): string {

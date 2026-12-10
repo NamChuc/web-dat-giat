@@ -14,6 +14,10 @@ import { donHang } from '@/db/schema';
 import { chuanHoaSdt } from '@/lib/sdt';
 import { kiemGio, tamTinh } from '@/lib/tam-tinh';
 
+// ── Bài 5 PR B — ANH SỬA 2 chỗ (tầng 1), ca thử: app/api/don-hang/otp.test.ts (O1) ──
+// Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
+// import { guiMa } from '@/lib/otp';
+
 export async function POST(request: Request): Promise<Response> {
   // TODO 1: đọc body JSON. Không đọc được (không phải JSON) → 400 (ca C6)
   let body;
@@ -43,6 +47,8 @@ export async function POST(request: Request): Promise<Response> {
   //         DB lỗi → 503 'Hệ thống đang bận, vui lòng thử lại sau' (ca C9). Ghi lỗi gốc ra console.error cho mình xem.
     try {
       const db = await layDb();
+      // TODO e1 (bài 5): thêm trangThai: 'cho-xac-thuc' vào values(...) bên dưới.
+      //   Đơn khách chưa nhập OTP thì nhân viên chưa thấy ở /quan-tri (O1); nhập đúng OTP → 'moi' (API xac-nhan).
       const ketQuaInsert = await db.insert(donHang).values({
         maGoi: body.maGoi,
         kgUoc: body.kgUoc,
@@ -59,6 +65,9 @@ export async function POST(request: Request): Promise<Response> {
         tong: ketQua.tong,
       }).returning({ id: donHang.id });
        // TODO 5: trả 201 { maDon, tong }, maDon = 'GM-' + id đệm đủ 6 chữ số (12 → 'GM-000012')
+      // TODO e2 (bài 5): sau khi INSERT xong, gửi OTP: await guiMa(sdt) — bọc try/catch RIÊNG:
+      //   gửi lỗi (Redis tắt) hoặc quá 3 lần ({ ok: false }) vẫn trả 201 như cũ — đơn đã lưu, khách bấm "Gửi lại mã".
+      //   Lỗi thì console.error cho mình xem. Không đưa mã vào response (mã chỉ đi theo SMS).
       const idMoi = ketQuaInsert[0].id;
       const maDon = `GM-${idMoi.toString().padStart(6, '0')}`;
       return Response.json({ maDon, tong: ketQua.tong }, { status: 201 });

@@ -1,0 +1,36 @@
+/**
+ * POST /api/otp/gui — gửi mã OTP 6 số qua SMS (giả) cho 1 SĐT (bài 5, PR B). ANH VIẾT phần TODO a (tầng 1).
+ * Ai gọi: nút "Gửi lại mã" (app/o-nhap-otp.tsx) và bước nhập SĐT ở /don-cua-toi.
+ *
+ * Nhận JSON: { sdt: string }
+ * Trả:
+ *   200 { ok: true }                         — đã gửi. KHÔNG trả mã ra đây: mã chỉ đi theo SMS
+ *   400 { loi: 'SĐT không hợp lệ' }          — thiếu / sai SĐT
+ *   429 { loi: CAU_GUI_QUA_NHIEU }           — SĐT này đã xin quá 3 mã trong 15 phút (ca O6)
+ *   503 { loi: CAU_BAN }                     — Redis lỗi
+ *
+ * Ca thử: app/api/otp/gui/route.test.ts — chạy: npx vitest run app/api/otp/gui
+ *
+ * Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
+ * import { chuanHoaSdt } from '@/lib/sdt';
+ * import { CAU_GUI_QUA_NHIEU, guiMa } from '@/lib/otp';
+ */
+import { NextResponse, type NextRequest } from 'next/server';
+
+const CAU_BAN = 'Hệ thống đang bận, vui lòng thử lại sau';
+
+export async function POST(request: NextRequest): Promise<Response> {
+  // (em viết sẵn) đọc JSON
+  let sdtGui: unknown;
+  try {
+    sdtGui = (await request.json())?.sdt;
+  } catch {
+    return NextResponse.json({ loi: 'Dữ liệu gửi sai (không phải JSON)' }, { status: 400 });
+  }
+
+  // TODO a1: sdtGui là chuỗi thì chuanHoaSdt(sdtGui); không phải chuỗi / chuẩn hóa ra null → 400 'SĐT không hợp lệ'
+  //          (không tin trình duyệt: giao diện đã chuẩn hóa nhưng ai cũng gọi thẳng API bằng curl được)
+  // TODO a2: try { kq = await guiMa(sdt) }:  kq.ok false → 429 CAU_GUI_QUA_NHIEU · kq.ok true → 200 { ok: true }
+  // TODO a3: catch → console.error(lỗi gốc) rồi 503 CAU_BAN (Redis tắt thì guiMa ném LoiRedis)
+  return NextResponse.json({ loi: `Chưa viết — TODO a1–a3 (${typeof sdtGui}, ${CAU_BAN.length})` }, { status: 501 });
+}
