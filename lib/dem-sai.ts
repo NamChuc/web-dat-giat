@@ -15,6 +15,7 @@
  * Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
  * import { layRedis } from '@/lib/redis';
  */
+import { layRedis } from '@/lib/redis';
 
 export const SO_LAN_TOI_DA = 5;
 export const KHOA_GIAY = 15 * 60;
@@ -27,17 +28,24 @@ export function khoaSai(tenDangNhap: string): string {
 /** Tên này đang bị khóa chưa (đã sai ≥ SO_LAN_TOI_DA lần)? */
 export async function biKhoa(tenDangNhap: string): Promise<boolean> {
   // TODO b4a: đọc khoaSai(ten) → Number(... ?? 0) >= SO_LAN_TOI_DA
-  throw new Error(`Chưa viết — TODO b4 (biKhoa ${tenDangNhap})`);
+  const redis = await layRedis();
+  const soLan = Number(await redis.get(khoaSai(tenDangNhap)) ?? '0');
+  return soLan >= SO_LAN_TOI_DA;
 }
 
 /** Ghi thêm 1 lần sai. */
 export async function ghiSai(tenDangNhap: string): Promise<void> {
   // TODO b4b: soLan = incr(khoaSai(ten)); soLan === 1 → expire(khoaSai(ten), KHOA_GIAY)
-  throw new Error(`Chưa viết — TODO b4 (ghiSai ${tenDangNhap})`);
+  const redis = await layRedis();
+  const soLan = Number(await redis.incr(khoaSai(tenDangNhap)));
+  if (soLan === 1) {
+    await redis.expire(khoaSai(tenDangNhap), KHOA_GIAY);
+  }
 }
 
 /** Xóa bộ đếm (đăng nhập đúng). */
 export async function xoaSai(tenDangNhap: string): Promise<void> {
   // TODO b4c: del(khoaSai(ten))
-  throw new Error(`Chưa viết — TODO b4 (xoaSai ${tenDangNhap})`);
+  const redis = await layRedis();
+  await redis.del(khoaSai(tenDangNhap));
 }
