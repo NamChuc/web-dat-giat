@@ -8,10 +8,14 @@
  * Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
  * import { TEN_COOKIE } from '@/lib/phien';
  */
+import { TEN_COOKIE } from '@/lib/phien';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export default function proxy(req: NextRequest) {
   // TODO b8a: không có req.cookies.get(TEN_COOKIE) → return NextResponse.redirect(new URL('/dang-nhap', req.nextUrl))
+  if (!req.cookies.get(TEN_COOKIE)) {
+    return NextResponse.redirect(new URL('/dang-nhap', req.nextUrl));
+  }
   void req;
   return NextResponse.next();
 }
