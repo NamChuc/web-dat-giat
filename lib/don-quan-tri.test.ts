@@ -71,6 +71,14 @@ describe('lib/don-quan-tri', () => {
     expect(await trangThaiTrongDb(id)).toBe('xong');
   });
 
+  it('Bài 5: đơn cho-xac-thuc không hiện (cả khi lọc đúng trạng thái đó) và không đổi được', async () => {
+    const id = await chenDonThu('cho-xac-thuc');
+    expect((await layDanhSachDon()).some((d) => d.id === id)).toBe(false);
+    expect(await layDanhSachDon('cho-xac-thuc')).toEqual([]);
+    expect(await doiTrangThai(id, 'moi')).toEqual({ ok: false, ma: 'khong-co' });
+    expect(await trangThaiTrongDb(id)).toBe('cho-xac-thuc');
+  });
+
   it('Đơn không có → khong-co', async () => {
     expect(await doiTrangThai(2_000_000_000, 'da-nhan')).toEqual({ ok: false, ma: 'khong-co' });
   });

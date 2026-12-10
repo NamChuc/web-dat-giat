@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { layNhanVien } from '@/lib/xac-thuc';
 import { layDanhSachDon, maDon, SO_DON_TOI_DA } from '@/lib/don-quan-tri';
-import { buocTiep, laTrangThai, TEN_TRANG_THAI, TRANG_THAI } from '@/lib/trang-thai';
+import { buocTiep, laTrangThai, TEN_TRANG_THAI, TRANG_THAI_QUAN_TRI } from '@/lib/trang-thai';
 import { ghiTien } from '@/lib/tien';
 import NutDangXuat from './nut-dang-xuat';
 import NutDoiTrangThai from './nut-doi-trang-thai';
@@ -72,7 +72,7 @@ async function BangDon({ searchParams }: { searchParams: SearchParams }) {
     <section className="mt-6">
       <nav className="mb-4 flex flex-wrap gap-2 text-sm" aria-label="Lọc theo trạng thái">
         <OLoc href="/quan-tri" chon={!loc} chu="Tất cả" />
-        {TRANG_THAI.map((t) => (
+        {TRANG_THAI_QUAN_TRI.map((t) => (
           <OLoc key={t} href={`/quan-tri?trang-thai=${t}`} chon={loc === t} chu={TEN_TRANG_THAI[t]} />
         ))}
       </nav>
