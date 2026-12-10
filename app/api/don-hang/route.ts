@@ -17,7 +17,7 @@ import { kiemGio, tamTinh } from '@/lib/tam-tinh';
 // ── Bài 5 PR B — ANH SỬA 2 chỗ (tầng 1), ca thử: app/api/don-hang/otp.test.ts (O1) ──
 // Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
 // import { guiMa } from '@/lib/otp';
-
+import { guiMa } from '@/lib/otp';
 export async function POST(request: Request): Promise<Response> {
   // TODO 1: đọc body JSON. Không đọc được (không phải JSON) → 400 (ca C6)
   let body;
@@ -50,24 +50,33 @@ export async function POST(request: Request): Promise<Response> {
       // TODO e1 (bài 5): thêm trangThai: 'cho-xac-thuc' vào values(...) bên dưới.
       //   Đơn khách chưa nhập OTP thì nhân viên chưa thấy ở /quan-tri (O1); nhập đúng OTP → 'moi' (API xac-nhan).
       const ketQuaInsert = await db.insert(donHang).values({
+        sdt,
         maGoi: body.maGoi,
         kgUoc: body.kgUoc,
         khuVuc: body.khuVuc,
         doTrang: body.doTrang,
-        sdt,
         ghiChu: body.ghiChu,
-        gioNhan: new Date(body.gioNhan),
-        gioGiao: new Date(body.gioGiao),
         kgTinh: ketQua.kgTinh,
         tienGiat: ketQua.tienGiat,
         phuPhi: ketQua.phuPhi,
         phiGiao: ketQua.phiGiao,
         tong: ketQua.tong,
+        gioNhan: new Date(body.gioNhan),
+        gioGiao: new Date(body.gioGiao),
+        trangThai: 'cho-xac-thuc',
       }).returning({ id: donHang.id });
-       // TODO 5: trả 201 { maDon, tong }, maDon = 'GM-' + id đệm đủ 6 chữ số (12 → 'GM-000012')
       // TODO e2 (bài 5): sau khi INSERT xong, gửi OTP: await guiMa(sdt) — bọc try/catch RIÊNG:
       //   gửi lỗi (Redis tắt) hoặc quá 3 lần ({ ok: false }) vẫn trả 201 như cũ — đơn đã lưu, khách bấm "Gửi lại mã".
       //   Lỗi thì console.error cho mình xem. Không đưa mã vào response (mã chỉ đi theo SMS).
+      try {
+        const kqGui = await guiMa(sdt);
+        if (!kqGui.ok) {
+          console.error(`Quá 3 lần gửi mã OTP cho ${sdt} trong 15 phút`);
+        }
+      } catch (error) {
+        console.error(`Lỗi khi gửi mã OTP cho ${sdt}:`, error);
+      }
+      // TODO 5: trả 201 { maDon, tong }, maDon = 'GM-' + id đệm đủ 6 chữ số (12 → 'GM-000012')
       const idMoi = ketQuaInsert[0].id;
       const maDon = `GM-${idMoi.toString().padStart(6, '0')}`;
       return Response.json({ maDon, tong: ketQua.tong }, { status: 201 });
@@ -78,5 +87,4 @@ export async function POST(request: Request): Promise<Response> {
   } catch (error) {
     return Response.json({ loi: error instanceof Error ? error.message : 'Dữ liệu gửi sai' }, { status: 400 });
   }
-  
-}
+} 

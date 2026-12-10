@@ -18,6 +18,11 @@
  * import { layRedis } from '@/lib/redis';
  * import { maDon } from '@/lib/don-quan-tri';   // 12 → 'GM-000012'
  */
+
+import { randomBytes } from 'node:crypto';
+import { layPool } from '@/db/ket-noi';
+import { layRedis } from '@/lib/redis';
+import { maDon } from '@/lib/don-quan-tri';   // 12 → 'GM-000012'
 import type { TrangThai } from '@/lib/trang-thai';
 
 /** Cookie phiên khách — TÁCH với cookie `phien` của nhân viên (ca O10) */
@@ -48,15 +53,17 @@ export function khoaPhienKhach(idPhien: string): string {
 /** Tạo phiên khách sau khi nhập đúng OTP → trả idPhien (để đặt vào cookie TEN_COOKIE_KHACH). */
 export async function taoPhienKhach(sdt: string): Promise<string> {
   // TODO f1a: idPhien = 32 byte ngẫu nhiên dạng base64url — y như taoPhien anh viết ở lib/phien.ts (bài 4)
+  const idPhien = randomBytes(32).toString('base64url');
   // TODO f1b: ghi Redis khoaPhienKhach(idPhien) → sdt, hạn HAN_PHIEN_KHACH_GIAY
+  await (await layRedis()).set(khoaPhienKhach(idPhien), sdt, { EX: HAN_PHIEN_KHACH_GIAY });
   // TODO f1c: trả idPhien
-  throw new Error(`Chưa viết — TODO f1 (taoPhienKhach ${sdt.length})`);
+  return idPhien;
 }
 
 /** Đọc phiên khách → sdt, hoặc null nếu không có / hết 30 phút / bị xóa (ca O11). */
 export async function docPhienKhach(idPhien: string): Promise<string | null> {
   // TODO f2: đọc Redis khoaPhienKhach(idPhien) → trả chuỗi đọc được (Redis trả null khi không có)
-  throw new Error(`Chưa viết — TODO f2 (docPhienKhach ${idPhien.length})`);
+  return await (await layRedis()).get(khoaPhienKhach(idPhien));
 }
 
 /**
@@ -70,8 +77,14 @@ export async function xacNhanDonCho(sdt: string): Promise<number> {
   //           Cách viết "30 phút" trong Postgres: interval '30 minutes', hoặc truyền số phút làm tham số:
   //             now() - make_interval(mins => $2)   với $2 = HAN_CHO_XAC_THUC_PHUT
   //           Giá trị từ ngoài vào đi qua $1, $2 — KHÔNG ghép chuỗi (giống lib/don-quan-tri.ts)
+  const kq = await layPool().query(
+    `UPDATE don_hang SET trang_thai = 'moi'
+     WHERE sdt = $1 AND trang_thai = 'cho-xac-thuc' AND tao_luc > now() - interval '30 minutes'
+     RETURNING *`,
+    [sdt]
+  );
   // TODO d2b: trả kq.rowCount ?? 0
-  throw new Error(`Chưa viết — TODO d2 (xacNhanDonCho ${sdt.length})`);
+  return kq.rowCount ?? 0;
 }
 
 /**
@@ -87,5 +100,23 @@ export async function layDonCuaKhach(sdt: string): Promise<DonKhach[]> {
   //           LIMIT 50
   // TODO d1b: đổi mỗi dòng (tên cột snake_case) sang DonKhach (camelCase):
   //           maDon: maDon(r.id) · taoLuc / gioNhan / gioGiao: Postgres trả Date → .toISOString()
-  throw new Error(`Chưa viết — TODO d1 (layDonCuaKhach ${sdt.length})`);
+  const kq = await layPool().query(
+    `SELECT id, ma_goi, kg_tinh, tong, trang_thai, tao_luc, gio_nhan, gio_giao FROM don_hang
+     WHERE sdt = $1
+       AND NOT (trang_thai = 'cho-xac-thuc' AND tao_luc <= now() - interval '30 minutes')
+     ORDER BY tao_luc DESC, id DESC
+     LIMIT 50`,
+    [sdt]
+  );
+  return kq.rows.map((r) => ({
+    maDon: maDon(r.id),
+    taoLuc: r.tao_luc.toISOString(),
+    gioNhan: r.gio_nhan?.toISOString(),
+    gioGiao: r.gio_giao?.toISOString(),
+    maGoi: r.ma_goi,
+    kgTinh: r.kg_tinh,
+    tong: r.tong,
+    trangThai: r.trang_thai,
+  }));
 }
+  

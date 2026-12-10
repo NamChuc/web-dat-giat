@@ -16,6 +16,9 @@
  * import { cauBaoKiem, kiemMa } from '@/lib/otp';
  * import { HAN_PHIEN_KHACH_GIAY, taoPhienKhach, TEN_COOKIE_KHACH, xacNhanDonCho } from '@/lib/don-khach';
  */
+import { chuanHoaSdt } from '@/lib/sdt';
+import { cauBaoKiem, kiemMa } from '@/lib/otp';
+import { HAN_PHIEN_KHACH_GIAY, taoPhienKhach, TEN_COOKIE_KHACH, xacNhanDonCho } from '@/lib/don-khach';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const CAU_BAN = 'Hệ thống đang bận, vui lòng thử lại sau';
@@ -33,15 +36,35 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   // TODO b1: chuẩn hóa sdt như a1 (null → 400 'SĐT không hợp lệ'); ma không phải chuỗi → coi như '' (kiemMa sẽ báo sai)
+  const sdt = typeof sdtGui === 'string' ? chuanHoaSdt(sdtGui) : null;
+  const ma = typeof maGui === 'string' ? maGui : '';
+  if (!sdt) {
+    return NextResponse.json({ loi: 'SĐT không hợp lệ' }, { status: 400 });
+  }
   // TODO b2: try { kq = await kiemMa(sdt, ma) }: kq.ok false → 400 { loi: cauBaoKiem(kq) }
   //          (TypeScript tự hiểu trong nhánh kq.ok === false thì kq đúng kiểu cauBaoKiem cần)
+  let kq;
+  try {
+    kq = await kiemMa(sdt, ma);
+  } catch (lỗi) {
+    console.error('Lỗi khi kiểm tra mã OTP:', lỗi);
+    return NextResponse.json({ loi: CAU_BAN }, { status: 503 });
+  }
+  if (!kq.ok) {
+    return NextResponse.json({ loi: cauBaoKiem(kq) }, { status: 400 });
+  }
   // TODO b3: mã đúng → await xacNhanDonCho(sdt)
-  // TODO b4: idPhien = await taoPhienKhach(sdt); res = NextResponse.json({ ok: true });
-  //          đặt cookie TEN_COOKIE_KHACH = idPhien trên res, GIỐNG HỆT cookie nhân viên anh viết ở app/api/dang-nhap/route.ts (b5e)
-  //          chỉ khác maxAge = HAN_PHIEN_KHACH_GIAY. Trả res.
-  // TODO b5: catch → console.error(lỗi gốc) rồi 503 CAU_BAN
-  return NextResponse.json(
-    { loi: `Chưa viết — TODO b1–b5 (${typeof sdtGui}, ${typeof maGui}, ${CAU_BAN.length})` },
-    { status: 501 },
-  );
+  try {
+    await xacNhanDonCho(sdt);
+    // TODO b4: idPhien = await taoPhienKhach(sdt); res = NextResponse.json({ ok: true });
+    //          đặt cookie TEN_COOKIE_KHACH = idPhien trên res, GIỐNG HỆT cookie nhân viên anh viết ở app/api/dang-nhap/route.ts (b5e)
+    //          chỉ khác maxAge = HAN_PHIEN_KHACH_GIAY. Trả res.
+    const idPhien = await taoPhienKhach(sdt);
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set(TEN_COOKIE_KHACH, idPhien, { maxAge: HAN_PHIEN_KHACH_GIAY, httpOnly: true, path: '/' ,sameSite: 'lax', secure: process.env.NODE_ENV === 'production',});
+    return res;
+  } catch (lỗi) {
+    console.error('Lỗi khi xác nhận đơn chờ:', lỗi);
+    return NextResponse.json({ loi: CAU_BAN }, { status: 503 });
+  }
 }

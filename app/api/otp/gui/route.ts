@@ -15,6 +15,8 @@
  * import { chuanHoaSdt } from '@/lib/sdt';
  * import { CAU_GUI_QUA_NHIEU, guiMa } from '@/lib/otp';
  */
+import { chuanHoaSdt } from '@/lib/sdt';
+import { CAU_GUI_QUA_NHIEU, guiMa } from '@/lib/otp';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const CAU_BAN = 'Hệ thống đang bận, vui lòng thử lại sau';
@@ -30,7 +32,21 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   // TODO a1: sdtGui là chuỗi thì chuanHoaSdt(sdtGui); không phải chuỗi / chuẩn hóa ra null → 400 'SĐT không hợp lệ'
   //          (không tin trình duyệt: giao diện đã chuẩn hóa nhưng ai cũng gọi thẳng API bằng curl được)
+  const sdt = typeof sdtGui === 'string' ? chuanHoaSdt(sdtGui) : null;
+  if (!sdt) {
+    return NextResponse.json({ loi: 'SĐT không hợp lệ' }, { status: 400 });
+  }
   // TODO a2: try { kq = await guiMa(sdt) }:  kq.ok false → 429 CAU_GUI_QUA_NHIEU · kq.ok true → 200 { ok: true }
-  // TODO a3: catch → console.error(lỗi gốc) rồi 503 CAU_BAN (Redis tắt thì guiMa ném LoiRedis)
-  return NextResponse.json({ loi: `Chưa viết — TODO a1–a3 (${typeof sdtGui}, ${CAU_BAN.length})` }, { status: 501 });
+  let kq;
+  try {
+    kq = await guiMa(sdt);
+  } catch (lỗi) {
+    console.error('Lỗi khi gửi mã OTP:', lỗi);
+    return NextResponse.json({ loi: CAU_BAN }, { status: 503 });
+  }
+  if (!kq.ok) {
+    return NextResponse.json({ loi: CAU_GUI_QUA_NHIEU }, { status: 429 });
+  }
+
+  return NextResponse.json({ ok: true });
 }

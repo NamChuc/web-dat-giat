@@ -14,6 +14,7 @@
  * Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
  * import { docPhienKhach, layDonCuaKhach, TEN_COOKIE_KHACH, type DanhSachDonKhach } from '@/lib/don-khach';
  */
+import { docPhienKhach, layDonCuaKhach, TEN_COOKIE_KHACH, type DanhSachDonKhach } from '@/lib/don-khach';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const CAU_HET_PHIEN = 'Phiên đã hết, vui lòng nhập lại SĐT';
@@ -21,11 +22,30 @@ const CAU_BAN = 'Hệ thống đang bận, vui lòng thử lại sau';
 
 export async function GET(request: NextRequest): Promise<Response> {
   // TODO c1: idPhien = request.cookies.get(TEN_COOKIE_KHACH)?.value; không có → 401 CAU_HET_PHIEN
+  const idPhien = request.cookies.get(TEN_COOKIE_KHACH)?.value;
+  if (!idPhien) {
+    return NextResponse.json({ loi: CAU_HET_PHIEN }, { status: 401 });
+  }
   // TODO c2: try { sdt = await docPhienKhach(idPhien) }: null → 401 CAU_HET_PHIEN
+  let sdt;
+  try {
+    sdt = await docPhienKhach(idPhien);
+  } catch (lỗi) {
+    console.error('Lỗi khi đọc phiên khách:', lỗi);
+    return NextResponse.json({ loi: CAU_BAN }, { status: 503 });
+  }
+  if (!sdt) {
+    return NextResponse.json({ loi: CAU_HET_PHIEN }, { status: 401 });
+  }
   // TODO c3: don = await layDonCuaKhach(sdt); trả 200 { sdt, don } (gán kiểu DanhSachDonKhach cho chắc đúng hợp đồng)
+  let don: DanhSachDonKhach;
+  try {
+    don = { sdt, don: await layDonCuaKhach(sdt) };
+  } catch (lỗi) {
+    console.error('Lỗi khi lấy danh sách đơn của khách:', lỗi);
+    return NextResponse.json({ loi: CAU_BAN }, { status: 503 });
+  }
+  return NextResponse.json(don, { status: 200 });
   // TODO c4: catch → console.error(lỗi gốc) rồi 503 CAU_BAN
-  return NextResponse.json(
-    { loi: `Chưa viết — TODO c1–c4 (${request.cookies.size}, ${CAU_HET_PHIEN.length}, ${CAU_BAN.length})` },
-    { status: 501 },
-  );
 }
+  
