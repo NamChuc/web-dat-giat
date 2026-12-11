@@ -32,5 +32,24 @@ services:
       interval: 5s
       retries: 10
 
+  nginx:
+    # nginx đứng trước app: https + giới hạn request (bài 5). Chỉ bật khi gọi kèm --profile https,
+    # để "docker compose up -d" như cũ vẫn chỉ bật db + redis (máy chưa có chứng chỉ không bị lỗi).
+    # Bật: docker compose --profile https up -d · Tắt riêng nginx: docker compose stop nginx
+    image: nginx:1.29-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    ports:
+      # 80 và 443 mở cho chính máy này. Trình duyệt Windows vào https://localhost (WSL tự chuyển cổng)
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      # :ro = chỉ đọc, nginx không sửa được file cấu hình/chứng chỉ
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    extra_hosts:
+      # Cho nginx (trong container) gọi được app đang chạy ngoài Docker trên máy WSL
+      - "host.docker.internal:host-gateway"
+
 volumes:
   du-lieu-db:
