@@ -120,3 +120,8 @@ export async function layDonCuaKhach(sdt: string): Promise<DonKhach[]> {
   }));
 }
   
+
+/** Khách bấm "Thoát / đổi SĐT" (bài 5b, ca G4): xóa phiên trong Redis. Không có khóa → không lỗi. */
+export async function xoaPhienKhach(idPhien: string): Promise<void> {
+  await (await layRedis()).del(khoaPhienKhach(idPhien));
+}

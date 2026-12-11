@@ -1,14 +1,39 @@
-/* app/globals.css — CSS chung. Tailwind tạo sẵn các lớp tiện ích (bg-..., text-..., grid...). */
+/* app/globals.css — CSS chung. Tailwind tạo sẵn các lớp tiện ích (bg-..., text-..., grid...).
+   Bài 5b (giao diện, kiểu 1 "sạch – tin cậy"): 1 màu thương hiệu xanh nước biển + các sắc độ của nó. */
 @import "tailwindcss";
 
-/* Màu và phông dùng chung; đổi màu chủ đạo của thương hiệu thì sửa --brand */
+/* Đổi màu thương hiệu: sửa 4 dòng --color-brand* dưới đây, mọi trang đổi theo */
 @theme {
-  --color-brand: #0e7490;
-  --color-brand-nhat: #ecfeff;
+  --color-brand: #0e7490;      /* nút chính, chữ nhấn (cyan-700: đủ tương phản với chữ trắng) */
+  --color-brand-dam: #155e75;  /* nút khi rê chuột */
+  --color-brand-nhat: #ecfeff; /* nền nhạt: banner, ô đang chọn */
+  --color-brand-vien: #a5f3fc; /* viền ô đang chọn */
   --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
 body {
   background: #ffffff;
   color: #18181b;
+}
+
+/* Dùng bàn phím (Tab): ô/nút đang chọn có viền xanh rõ (ca G7). Bấm chuột không hiện viền. */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Nút dùng chung — viết 1 lần, mọi trang gọi class "nut-chinh" / "nut-phu" (cao ≥ 44px cho ngón tay, ca G6) */
+@layer components {
+  .nut-chinh {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition hover:bg-brand-dam disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .nut-phu {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white px-5 font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50;
+  }
+  .o-nhap {
+    @apply mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 transition focus:border-brand;
+  }
+  .the {
+    @apply rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm;
+  }
 }

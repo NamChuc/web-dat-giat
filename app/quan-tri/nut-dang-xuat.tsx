@@ -19,7 +19,7 @@ export default function NutDangXuat() {
       type="button"
       onClick={dangXuat}
       disabled={dangGui}
-      className="rounded border px-3 py-1 hover:bg-gray-100 disabled:opacity-50"
+      className="nut-phu min-h-9 px-3 text-sm"
     >
       {dangGui ? 'Đang thoát…' : 'Đăng xuất'}
     </button>

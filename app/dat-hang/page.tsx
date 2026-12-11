@@ -7,6 +7,7 @@
  * "use client": trang chạy trong TRÌNH DUYỆT (cần nhớ khách đang chọn gì = state).
  * Mọi phép tính/kiểm tra nằm ở lib/tam-tinh.ts; file này chỉ vẽ và gọi hàm. Đặt ngay → POST /api/don-hang.
  * Đơn điền dở lưu trong localStorage (khóa "don-dang-dien"), vào lại trang hỏi Tiếp tục / Đặt mới.
+ * Giao diện bài 5b: thanh tiến trình, thẻ gói, khung Tạm tính dính (máy tính: bên phải · điện thoại: thanh đáy).
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -189,12 +190,15 @@ export default function TrangDatHang() {
 
   if (maDon && tt && !daXacThuc) {
     return (
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
-        <h1 className="text-2xl font-bold">Xác nhận số điện thoại</h1>
-        <p className="mt-2 text-sm text-zinc-600">
-          Đơn <b>{maDon}</b> đã lưu. Nhập mã để tiệm nhận đơn — sau 30 phút chưa xác nhận, đơn tự hủy.
-        </p>
-        <ONhapOtp sdt={chuanHoaSdt(sdt, dauSo) ?? sdt} onXong={() => setDaXacThuc(true)} />
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-12">
+        <div className="the p-6 sm:p-8">
+          <p className="text-sm font-semibold text-brand">Bước cuối</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">Xác nhận số điện thoại</h1>
+          <p className="mt-2 text-sm text-zinc-600">
+            Đơn <b className="font-mono">{maDon}</b> đã lưu. Nhập mã để tiệm nhận đơn — sau 30 phút chưa xác nhận, đơn tự hủy.
+          </p>
+          <ONhapOtp sdt={chuanHoaSdt(sdt, dauSo) ?? sdt} onXong={() => setDaXacThuc(true)} />
+        </div>
       </main>
     );
   }
@@ -204,73 +208,96 @@ export default function TrangDatHang() {
 
   // Lỗi hiện ngay khi đang gõ: bước 1 (số kg) và bước 2 (gói Ưu tiên chọn khu Xa)
   const loiTucThi = buoc === 1 ? loiBuoc(1) : buoc === 2 ? loiTinh : null;
-  const o = 'mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2';
+  const o = 'o-nhap'; // lớp chung trong app/globals.css (cao ≥ 44px, viền xanh khi chọn)
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-      <h1 className="text-2xl font-bold">Đặt hàng</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Đặt giặt</h1>
+      <p className="mt-1 text-zinc-600">4 bước, khoảng 2 phút. Giá tạm tính cập nhật ngay khi bạn chọn.</p>
 
       {/* Hộp hỏi khi có đơn đang điền dở (em viết sẵn; chỉ hiện khi banCu có giá trị) */}
       {banCu && (
         <div role="dialog" className="mt-6 rounded-xl border border-brand bg-brand-nhat p-4">
           <p className="font-semibold">Bạn có một đơn đang điền dở (đang ở bước {banCu.buoc}).</p>
-          <div className="mt-3 flex gap-3">
-            <button type="button" onClick={tiepTuc} className="rounded-lg bg-brand px-5 py-2 text-white">
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" onClick={tiepTuc} className="nut-chinh">
               Tiếp tục đơn đang điền
             </button>
-            <button type="button" onClick={datMoi} className="rounded-lg border border-zinc-300 bg-white px-5 py-2">
+            <button type="button" onClick={datMoi} className="nut-phu">
               Đặt đơn mới
             </button>
           </div>
         </div>
       )}
 
-      {/* Thanh bước: bấm vào bước đã qua để quay lại */}
-      <ol className="mt-6 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-        {TEN_BUOC.map((ten, i) => (
-          <li key={ten}>
-            <button
-              type="button"
-              onClick={() => i + 1 < buoc && setBuoc(i + 1)}
-              className={`w-full rounded-lg px-3 py-2 text-left ${i + 1 === buoc ? 'bg-brand text-white' : 'bg-zinc-100 text-zinc-600'}`}
-            >
-              {i + 1}. {ten}
-            </button>
-          </li>
-        ))}
+      {/* Thanh tiến trình (ca G3): bước đã qua có dấu ✓ và bấm được để quay lại; bước đang làm tô xanh */}
+      <ol className="mt-8 grid grid-cols-4 gap-2" aria-label="Các bước đặt giặt">
+        {TEN_BUOC.map((ten, i) => {
+          const so = i + 1;
+          const trangThai = so < buoc ? 'xong' : so === buoc ? 'dang' : 'chua';
+          return (
+            <li key={ten}>
+              <button
+                type="button"
+                onClick={() => so < buoc && setBuoc(so)}
+                disabled={so >= buoc}
+                aria-current={trangThai === 'dang' ? 'step' : undefined}
+                className="group flex min-h-11 w-full flex-col items-start justify-center gap-2 text-left disabled:cursor-default"
+              >
+                <span className={`h-1.5 w-full rounded-full ${trangThai === 'chua' ? 'bg-zinc-200' : 'bg-brand'}`} />
+                <span className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      trangThai === 'chua' ? 'bg-zinc-100 text-zinc-500' : 'bg-brand text-white'
+                    }`}
+                  >
+                    {trangThai === 'xong' ? '✓' : so}
+                  </span>
+                  <span className={`hidden sm:inline ${trangThai === 'dang' ? 'font-semibold text-zinc-900' : 'text-zinc-500 group-enabled:group-hover:text-brand'}`}>
+                    {ten}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      {/* Điện thoại: tên bước hiện 1 dòng dưới thanh (4 tên cạnh nhau không đủ chỗ) */}
+      <p className="mt-2 text-sm font-semibold text-zinc-900 sm:hidden">
+        Bước {buoc}/4 · {TEN_BUOC[buoc - 1]}
+      </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <section className="space-y-4 lg:col-span-2">
+        <section className="the space-y-5 sm:p-6 lg:col-span-2">
           {buoc === 1 && (
             <>
               <fieldset className="grid gap-3 sm:grid-cols-2">
+                <legend className="mb-3 font-semibold text-zinc-900">Chọn gói giặt</legend>
                 {BANG_GIA.goi.map((g) => (
                   <label
                     key={g.ma}
-                    className={`cursor-pointer rounded-xl border p-4 ${maGoi === g.ma ? 'border-brand bg-brand-nhat' : 'border-zinc-200'}`}
+                    className={`flex cursor-pointer flex-col rounded-xl border-2 p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand ${maGoi === g.ma ? 'border-brand bg-brand-nhat' : 'border-zinc-200 hover:border-brand-vien'}`}
                   >
                     <input type="radio" name="goi" className="sr-only" checked={maGoi === g.ma} onChange={() => setMaGoi(g.ma)} />
-                    <span className="font-semibold">{g.ten}</span>
-                    <span className="block text-sm text-zinc-500">
-                      {g.soGio} giờ · {ghiTien(g.giaMotKg)}/kg
-                    </span>
+                    <span className="font-semibold text-zinc-900">{g.ten}</span>
+                    <span className="text-sm text-zinc-500">Xong trong {g.soGio} giờ</span>
+                    <span className="mt-2 text-lg font-bold text-brand">{ghiTien(g.giaMotKg)}<span className="text-sm font-normal text-zinc-500">/kg</span></span>
                   </label>
                 ))}
               </fieldset>
-              <label className="block">
+              <label className="block text-sm font-medium text-zinc-700">
                 Số kg ước tính (dưới {BANG_GIA.donToiThieuKg} kg tính {BANG_GIA.donToiThieuKg} kg)
                 <input type="number" min={1} step={1} value={kgUoc} onChange={(e) => setKgUoc(Number(e.target.value))} className={o} />
               </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={doTrang} onChange={(e) => setDoTrang(e.target.checked)} />
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 px-3">
+                <input type="checkbox" checked={doTrang} onChange={(e) => setDoTrang(e.target.checked)} className="h-5 w-5 accent-[var(--color-brand)]" />
                 Giặt riêng đồ trắng (+{ghiTien(BANG_GIA.giatRiengDoTrang)})
               </label>
             </>
           )}
 
           {buoc === 2 && (
-            <label className="block">
+            <label className="block text-sm font-medium text-zinc-700">
               Quận/huyện (tên cũ)
               <select value={khuVuc} onChange={(e) => setKhuVuc(e.target.value)} className={o}>
                 <option value="">— Chọn —</option>
@@ -298,9 +325,9 @@ export default function TrangDatHang() {
           {buoc === 4 && (
             <>
               <div>
-                <label htmlFor="sdt">Số điện thoại di động (để shipper gọi khi tới nhận đồ)</label>
+                <label htmlFor="sdt" className="text-sm font-medium text-zinc-700">Số điện thoại di động (để shipper gọi khi tới nhận đồ)</label>
                 <div className="mt-1 flex gap-2">
-                  <select aria-label="Đầu số quốc gia" value={dauSo} onChange={(e) => setDauSo(e.target.value as MaDauSo)} className="rounded-lg border border-zinc-300 px-2 py-2">
+                  <select aria-label="Đầu số quốc gia" value={dauSo} onChange={(e) => setDauSo(e.target.value as MaDauSo)} className="min-h-11 rounded-lg border border-zinc-300 bg-white px-2">
                     {DAU_SO.map((d) => (
                       <option key={d.ma} value={d.ma}>
                         {d.ma} {d.ten}
@@ -314,11 +341,11 @@ export default function TrangDatHang() {
                     value={sdt}
                     onChange={(e) => setSdt(e.target.value)}
                     placeholder={dauSo === '+84' ? '0901234567' : '13812345678'}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2"
+                    className="min-h-11 w-full rounded-lg border border-zinc-300 px-3 py-2"
                   />
                 </div>
               </div>
-              <label className="block">
+              <label className="block text-sm font-medium text-zinc-700">
                 Ghi chú (không bắt buộc)
                 <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} rows={3} className={o} />
               </label>
@@ -326,12 +353,12 @@ export default function TrangDatHang() {
           )}
 
           {(loiGui || loiTucThi) && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{loiGui ?? loiTucThi}</p>
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{loiGui ?? loiTucThi}</p>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex gap-3 border-t border-zinc-100 pt-5">
             {buoc > 1 && (
-              <button type="button" onClick={() => setBuoc(buoc - 1)} className="rounded-lg border border-zinc-300 px-5 py-2">
+              <button type="button" onClick={() => setBuoc(buoc - 1)} className="nut-phu">
                 Quay lại
               </button>
             )}
@@ -343,24 +370,36 @@ export default function TrangDatHang() {
                   setLoiGui(loi);
                   if (!loi) setBuoc(buoc + 1);
                 }}
-                className="rounded-lg bg-brand px-5 py-2 font-semibold text-white"
+                className="nut-chinh ml-auto"
               >
                 Tiếp
               </button>
             ) : (
-              <button type="button" onClick={datNgay} className="rounded-lg bg-brand px-5 py-2 font-semibold text-white" disabled={dangGui}>
+              <button type="button" onClick={datNgay} className="nut-chinh ml-auto" disabled={dangGui}>
                 {dangGui ? 'Đang gửi...' : 'Đặt ngay'}
               </button>
             )}
           </div>
         </section>
 
-        {/* Tạm tính: bên phải ở màn rộng, dưới form ở điện thoại */}
-        <aside className="h-fit rounded-xl border border-zinc-200 p-5">
+        {/* Tạm tính: máy tính → khung bên phải, dính khi cuộn (lg:sticky) · điện thoại → ẩn khung này, dùng thanh đáy bên dưới */}
+        <aside className="the hidden h-fit lg:sticky lg:top-24 lg:block">
           <h2 className="font-semibold">Tạm tính</h2>
           {tt ? <BangTien tt={tt} /> : <p className="mt-2 text-sm text-zinc-500">Chọn gói và khu vực để xem giá.</p>}
         </aside>
       </div>
+
+      {/* Điện thoại: thanh Tạm tính dính đáy màn hình, luôn thấy tổng khi cuộn (ca G3); bấm "Chi tiết" mở bảng tiền.
+          sticky = dừng ở cuối khối main, không che chân trang. <details> mở/đóng không cần JavaScript. */}
+      <details className="group sticky bottom-0 -mx-4 mt-6 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between">
+          <span className="text-sm text-zinc-600">
+            Tạm tính <span className="text-brand underline-offset-4 group-open:hidden">· Chi tiết</span>
+          </span>
+          <span className="text-lg font-bold text-brand">{tt ? ghiTien(tt.tong) : 'Chọn khu vực'}</span>
+        </summary>
+        {tt ? <BangTien tt={tt} /> : <p className="pb-2 text-sm text-zinc-500">Chọn gói và khu vực để xem giá.</p>}
+      </details>
     </main>
   );
 }
@@ -398,10 +437,12 @@ function TomTat({ maDon, tt, maGoi, khuVuc, nhan, giao, sdt, ghiChu }: TomTatPro
   const goi = BANG_GIA.goi.find((g) => g.ma === maGoi);
   const ghiGio = (s: string) => new Date(s).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
-      <h1 className="text-2xl font-bold">Tóm tắt đơn</h1>
-      <p className="mt-2 text-sm text-zinc-600">Mã đơn: <b>{maDon}</b></p>
-      <ul className="mt-4 space-y-1">
+    <main className="mx-auto w-full max-w-xl flex-1 px-4 py-12">
+      <div className="the p-6 sm:p-8">
+      <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-700" aria-hidden="true">✓</span>
+      <h1 className="mt-4 text-2xl font-bold tracking-tight">Đặt đơn thành công</h1>
+      <p className="mt-2 text-sm text-zinc-600">Mã đơn: <b className="font-mono">{maDon}</b> · nhân viên sẽ gọi trước khi tới lấy đồ.</p>
+      <ul className="mt-5 space-y-1 text-sm text-zinc-700">
         <li>
           Gói: <b>{goi?.ten}</b>
         </li>
@@ -416,10 +457,14 @@ function TomTat({ maDon, tt, maGoi, khuVuc, nhan, giao, sdt, ghiChu }: TomTatPro
         </li>
         {ghiChu && <li>Ghi chú: {ghiChu}</li>}
       </ul>
-      <BangTien tt={tt} />
-      <Link href="/" className="mt-6 inline-block text-brand underline">
-        ← Về trang chủ
-      </Link>
+      <div className="mt-5 border-t border-zinc-100 pt-2">
+        <BangTien tt={tt} />
+      </div>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/don-cua-toi" className="nut-chinh">Xem đơn của tôi</Link>
+        <Link href="/" className="nut-phu">Về trang chủ</Link>
+      </div>
+      </div>
     </main>
   );
 }
