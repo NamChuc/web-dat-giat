@@ -48,7 +48,7 @@ export default function ONhapOtp({ sdt, onXong }: { sdt: string; onXong: () => v
   }
 
   return (
-    <form onSubmit={xacNhan} className="mt-4 space-y-3">
+    <form onSubmit={xacNhan} className="mt-5 space-y-4">
       <p className="text-sm text-zinc-600">
         Mã xác nhận 6 số đã gửi tới <b>{sdt}</b>, hết hạn sau 5 phút.
       </p>
@@ -59,19 +59,19 @@ export default function ONhapOtp({ sdt, onXong }: { sdt: string; onXong: () => v
         autoComplete="one-time-code"
         placeholder="______"
         aria-label="Mã OTP"
-        className="w-40 rounded-lg border border-zinc-300 px-3 py-2 text-center font-mono text-xl tracking-widest"
+        className="min-h-14 w-48 rounded-xl border-2 border-zinc-300 px-3 text-center font-mono text-2xl tracking-[0.4em] focus:border-brand"
       />
-      {loi && <p className="text-sm text-red-600">{loi}</p>}
-      {bao && <p className="text-sm text-green-700">{bao}</p>}
-      <div className="flex gap-3">
+      {loi && <p role="alert" className="text-sm text-red-600">{loi}</p>}
+      {bao && <p role="status" className="text-sm text-emerald-700">{bao}</p>}
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={dangGui || ma.length !== 6}
-          className="rounded-lg bg-brand px-4 py-2 font-semibold text-white disabled:opacity-50"
+          className="nut-chinh"
         >
           Xác nhận
         </button>
-        <button type="button" onClick={guiLai} disabled={dangGui} className="text-sm underline disabled:opacity-50">
+        <button type="button" onClick={guiLai} disabled={dangGui} className="min-h-11 px-2 text-sm font-medium text-brand underline-offset-4 hover:underline disabled:opacity-50">
           Gửi lại mã
         </button>
       </div>

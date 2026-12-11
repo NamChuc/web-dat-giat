@@ -21,14 +21,19 @@ import { buocTiep, laTrangThai, TEN_TRANG_THAI, TRANG_THAI_QUAN_TRI } from '@/li
 import { ghiTien } from '@/lib/tien';
 import NutDangXuat from './nut-dang-xuat';
 import NutDoiTrangThai from './nut-doi-trang-thai';
+import NhanTrangThai from '../nhan-trang-thai';
+import Logo from '../khung/logo';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function TrangQuanTri({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <div className="flex items-center justify-between border-b pb-4">
-        <h1 className="text-2xl font-bold">Quản trị giatmoi</h1>
+    <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
+        <div className="flex items-center gap-3">
+          <Logo />
+          <h1 className="text-lg font-semibold text-zinc-500">Quản trị</h1>
+        </div>
         <Suspense fallback={<span className="text-sm text-gray-400">Đang kiểm tra phiên…</span>}>
           <KhuNhanVien />
         </Suspense>
@@ -80,10 +85,11 @@ async function BangDon({ searchParams }: { searchParams: SearchParams }) {
       {ds.length === 0 ? (
         <p className="text-gray-500">Không có đơn nào{loc ? ` ở trạng thái "${TEN_TRANG_THAI[loc]}"` : ''}.</p>
       ) : (
+        <div className="overflow-x-auto rounded-2xl ring-1 ring-zinc-200">
         <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b text-left text-gray-500">
-              <th className="py-2 pr-3">Mã đơn</th>
+          <thead className="bg-zinc-50">
+            <tr className="border-b border-zinc-200 text-left text-zinc-500">
+              <th className="py-3 pl-4 pr-3">Mã đơn</th>
               <th className="pr-3">Đặt lúc</th>
               <th className="pr-3">Gói · kg</th>
               <th className="pr-3">Khu vực</th>
@@ -96,8 +102,8 @@ async function BangDon({ searchParams }: { searchParams: SearchParams }) {
           </thead>
           <tbody>
             {ds.map((d) => (
-              <tr key={d.id} className="border-b align-top" data-ma-don={maDon(d.id)} data-trang-thai={d.trangThai}>
-                <td className="py-2 pr-3 font-mono">{maDon(d.id)}</td>
+              <tr key={d.id} className="border-b border-zinc-100 align-top hover:bg-zinc-50" data-ma-don={maDon(d.id)} data-trang-thai={d.trangThai}>
+                <td className="py-3 pl-4 pr-3 font-mono">{maDon(d.id)}</td>
                 <td className="pr-3">{GIO_VN.format(d.taoLuc)}</td>
                 <td className="pr-3">
                   {d.maGoi} · {d.kgTinh}
@@ -106,7 +112,7 @@ async function BangDon({ searchParams }: { searchParams: SearchParams }) {
                 <td className="pr-3 font-mono">{d.sdt}</td>
                 <td className="pr-3">{GIO_VN.format(d.gioNhan)}</td>
                 <td className="pr-3 text-right">{ghiTien(d.tong)}</td>
-                <td className="pr-3">{TEN_TRANG_THAI[d.trangThai]}</td>
+                <td className="py-3 pr-3"><NhanTrangThai trangThai={d.trangThai} /></td>
                 <td className="flex flex-wrap gap-1 py-2">
                   {buocTiep(d.trangThai).map((den) => (
                     <NutDoiTrangThai key={den} id={d.id} den={den} />
@@ -116,6 +122,7 @@ async function BangDon({ searchParams }: { searchParams: SearchParams }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {ds.length === SO_DON_TOI_DA && (
         <p className="mt-2 text-xs text-gray-500">Chỉ hiện {SO_DON_TOI_DA} đơn — chưa có phân trang.</p>
@@ -129,7 +136,7 @@ function OLoc({ href, chon, chu }: { href: string; chon: boolean; chu: string })
     <Link
       href={href}
       aria-current={chon ? 'page' : undefined}
-      className={`rounded-full border px-3 py-1 ${chon ? 'border-blue-600 bg-blue-600 text-white' : 'hover:bg-gray-100'}`}
+      className={`rounded-full border px-3 py-1.5 ${chon ? 'border-brand bg-brand text-white' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100'}`}
     >
       {chu}
     </Link>
