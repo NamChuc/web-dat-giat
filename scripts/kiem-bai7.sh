@@ -39,7 +39,8 @@ if grep -rqF "$POSTGRES_PASSWORD" scripts/sao-luu.sh scripts/khoi-phuc.sh "$D"; 
 else dat "K9 không có mật khẩu DB trong script/unit"; fi
 
 echo "== K4 sao lưu chạy tay =="
-if bash scripts/sao-luu.sh; then
+if RA=$(bash scripts/sao-luu.sh); then
+  echo "$RA" | grep -q "^Đã sao lưu: .*giatmoi_.*\.sql\.gz$" && dat "K4 in dòng 'Đã sao lưu: <file>' (journalctl của systemd sẽ thấy)" \n    || truot "K4 không in dòng 'Đã sao lưu: <file>' ra màn hình (in ra: '$(echo "$RA" | tail -1)')"
   F=$(ls -1t "$THU_MUC_SAO_LUU"/giatmoi_*.sql.gz 2>/dev/null | head -1)
   if [ -n "$F" ] && [ -s "$F" ] && gunzip -t "$F" 2>/dev/null; then dat "K4 có file $(basename "$F") $(stat -c %s "$F") byte, gunzip -t sạch"
   else truot "K4 không thấy file .sql.gz hợp lệ trong thư mục sao lưu"; fi

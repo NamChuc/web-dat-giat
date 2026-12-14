@@ -1,4 +1,4 @@
-# Bài 7 · S2 — hẹn giờ sao lưu 02:00 mỗi ngày (ca K5). Anh điền t3–t4.
+# Bài 7 · S2 — hẹn giờ sao lưu 02:00 mỗi ngày (ca K5). (t3–t4: em làm hộ 14/12)
 # Xem lần chạy kế: systemctl list-timers sao-luu.timer
 # Thử cú pháp giờ: systemd-analyze calendar "*-*-* 02:00:00"
 # Docs: man systemd.timer (https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)
@@ -7,7 +7,11 @@
 Description=Sao luu DB hang ngay 02:00
 
 [Timer]
-# TODO t3: OnCalendar= 02:00 mỗi ngày · Persistent= để máy TẮT lúc 2 giờ thì mở máy chạy bù · Unit= việc nào
+# t3: năm-tháng-ngày bất kỳ, 02:00:00 · Persistent: máy tắt lúc 2 giờ → lần mở máy kế tiếp chạy bù ngay · Unit: việc được gọi
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=sao-luu.service
 
 [Install]
-# TODO t4: timer gắn vào mốc nào? (timers.target)
+# t4: timers.target = mốc chung của mọi hẹn giờ; enable → timer tự bật mỗi lần khởi động
+WantedBy=timers.target

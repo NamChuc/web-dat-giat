@@ -1,4 +1,4 @@
-# Bài 7 · S1 — systemd tự bật web khi Ubuntu (WSL) khởi động. Anh điền các TODO u1–u7.
+# Bài 7 · S1 — systemd tự bật web khi Ubuntu (WSL) khởi động. (u1–u7: em làm hộ 14/12 theo lời anh)
 # Cài / cài lại sau mỗi lần sửa: bash scripts/cai-systemd.sh   (cần sudo)
 # Xem: systemctl status web-dat-giat · nhật ký: journalctl -u web-dat-giat -n 50
 # Docs: man systemd.service, man systemd.unit  (https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
@@ -6,25 +6,28 @@
 
 [Unit]
 Description=Web dat giat (docker compose, duong chia-tai)
-# TODO u1: chạy SAU khi mạng sẵn sàng → 2 dòng After= và Wants= với network-online.target
-
-# TODO u2: Docker Desktop có thể bật chậm hơn Ubuntu → unit sẽ thử lại nhiều lần (u6).
-#          Mặc định systemd BỎ CUỘC nếu khởi động hỏng 5 lần trong 10 giây. Dòng nào tắt giới hạn đó? (gợi ý: StartLimitIntervalSec)
+# u1: chạy SAU khi mạng sẵn sàng (Wants = kéo mốc mạng vào, After = xếp thứ tự đứng sau nó)
+After=network-online.target
+Wants=network-online.target
+# u2: mặc định hỏng 5 lần trong 10 giây là systemd bỏ cuộc → 0 = không giới hạn, cứ thử lại đến khi Docker Desktop bật (K2)
+StartLimitIntervalSec=0
 
 [Service]
-# TODO u3: "docker compose up -d" chạy xong là thoát, container vẫn chạy tiếp.
-#          → Type= gì? và dòng nào để systemd vẫn coi dịch vụ là "đang chạy" sau khi lệnh thoát? (RemainAfterExit)
-
-# TODO u4: chạy bằng user của anh (không phải root) và đứng ở thư mục repo (để compose đọc .env)
-#          → User=  và  WorkingDirectory=  (đường dẫn TUYỆT ĐỐI, systemd không hiểu ~)
-
-# TODO u5: 3 lệnh — đường dẫn docker tuyệt đối: /usr/bin/docker
-#   ExecStartPre= kiểm Docker Desktop đã chạy chưa (lệnh nào hỏng ngay khi Docker chưa sẵn sàng?)
-#   ExecStart=    bật đường chia-tai (giống lệnh anh gõ tay ở bài 6)
-#   ExecStop=     tắt đường chia-tai
-
-# TODO u6: hỏng thì tự thử lại sau 15 giây (ca K2) → Restart= và RestartSec=
-#          Thêm TimeoutStartSec=300: lần đầu kéo image có thể lâu, đừng để systemd cắt ngang.
+# u3: oneshot = chạy lệnh tới khi thoát là xong; RemainAfterExit = lệnh thoát rồi vẫn coi dịch vụ "active" (để stop gọi ExecStop, K3)
+Type=oneshot
+RemainAfterExit=yes
+# u4: chạy bằng user anh (thuộc nhóm docker), đứng ở repo để compose đọc compose.yaml + .env
+User=chuchoainam
+WorkingDirectory=/home/chuchoainam/code/web-dat-giat
+# u5: "docker version" hỏng ngay nếu Docker Desktop chưa bật (lệnh docker còn chưa có: nó là link sang /mnt/wsl/docker-desktop/…)
+ExecStartPre=/usr/bin/docker version
+ExecStart=/usr/bin/docker compose --profile chia-tai up -d
+ExecStop=/usr/bin/docker compose --profile chia-tai down
+# u6: hỏng (kể cả ExecStartPre) → 15 giây sau thử lại; lần đầu kéo image có thể lâu → cho 300 giây
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=300
 
 [Install]
-# TODO u7: "systemctl enable" gắn unit vào mốc khởi động nào? (máy chủ không giao diện: multi-user.target)
+# u7: "systemctl enable" gắn unit vào mốc multi-user (máy đã khởi động xong, chưa cần giao diện)
+WantedBy=multi-user.target
