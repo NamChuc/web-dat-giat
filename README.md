@@ -44,7 +44,9 @@ So sánh nginx · HAProxy · Traefik: `docs/so-sanh-proxy.md`.
 
 ```bash
 docker compose --profile traefik up -d --build                         # bật db, redis, app1, app2, traefik
-for i in $(seq 20); do curl -s -o /dev/null -D - https://localhost:8443/api/suc-khoe | grep -i x-ban-app; done | sort | uniq -c   # ca L9
+# Chứng chỉ do mkcert bên Windows ký → Ubuntu chưa tin CA đó: chỉ đường tới CA (thiếu thì curl -s im lặng, không in gì)
+CA="$(wslpath "$(powershell.exe -NoProfile -c '$env:LOCALAPPDATA' | tr -d '\r')")/mkcert/rootCA.pem"
+for i in $(seq 20); do curl -sS --cacert "$CA" -o /dev/null -D - https://localhost:8443/api/suc-khoe | grep -i x-ban-app; done | sort | uniq -c   # ca L9
 docker compose --profile traefik --profile app3 up -d app3             # ca L10: bản thứ 3, Traefik tự nhận
 docker compose --profile traefik --profile app3 down                   # tắt
 ```
