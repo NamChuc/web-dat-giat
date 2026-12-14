@@ -20,3 +20,19 @@ npm run dev:nginx                      # cửa sổ khác (app nghe 0.0.0.0 đ�
 bash scripts/kiem-nginx.sh             # ca H2–H5
 ```
 Mở `https://localhost` → có ổ khóa, không cảnh báo (H1).
+
+## Chạy 2 bản app (bài 6)
+
+Trình duyệt → nginx (443) → HAProxy (`haproxy/haproxy.cfg`) → app1 | app2 (image build từ `Dockerfile`, bản production).
+Dùng để học chia tải; code hằng ngày vẫn dùng đường bài 5 ở trên.
+
+```bash
+docker compose --profile https down                  # tắt nginx bài 5 trước (cùng cổng 443)
+docker compose --profile chia-tai up -d --build      # build image + bật db, redis, app1, app2, haproxy, nginx-chia-tai
+docker compose --profile chia-tai ps                 # app1, app2 phải (healthy)
+for i in $(seq 20); do curl -sk -o /dev/null -D - https://localhost/api/suc-khoe | grep -i x-ban-app; done | sort | uniq -c   # ca L2
+docker compose --profile chia-tai down               # tắt
+```
+- Trang thống kê HAProxy: http://localhost:8404/thong-ke
+- Bản production: `/dev/sms`, `/dev/ip` trả 404 → muốn thử OTP thì dùng đường bài 5.
+- Sửa code → phải `--build` lại image thì app1, app2 mới thấy thay đổi.
