@@ -55,7 +55,8 @@ docker compose --profile traefik --profile app3 down                   # tắt
 ## Theo dõi web bằng Uptime Kuma (bài 7)
 Kuma chạy chung đường chia-tai: `docker compose --profile chia-tai up -d` → mở http://localhost:3001
 
-Lần đầu: tạo tài khoản quản trị (mật khẩu riêng, đừng dùng lại mật khẩu nhân viên). Rồi **Add New Monitor**:
+Lần đầu: trang **Setup Database** → chọn **SQLite** (1 file, đủ cho 1 máy) → tạo tài khoản quản trị
+(mật khẩu riêng, đừng dùng lại mật khẩu nhân viên). Rồi **Add New Monitor**:
 
 | Ô | Điền | Vì sao |
 |---|---|---|
