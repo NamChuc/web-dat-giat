@@ -36,3 +36,16 @@ docker compose --profile chia-tai down               # tắt
 - Trang thống kê HAProxy: http://localhost:8404/thong-ke
 - Bản production: `/dev/sms`, `/dev/ip` trả 404 → muốn thử OTP thì dùng đường bài 5.
 - Sửa code → phải `--build` lại image thì app1, app2 mới thấy thay đổi.
+
+## Đường Traefik (bài 6, để so sánh)
+
+Trình duyệt → Traefik (https 8443, cấu hình bằng NHÃN trong `compose.yaml` + `traefik/dong.yml`) → app1 | app2.
+So sánh nginx · HAProxy · Traefik: `docs/so-sanh-proxy.md`.
+
+```bash
+docker compose --profile traefik up -d --build                         # bật db, redis, app1, app2, traefik
+for i in $(seq 20); do curl -s -o /dev/null -D - https://localhost:8443/api/suc-khoe | grep -i x-ban-app; done | sort | uniq -c   # ca L9
+docker compose --profile traefik --profile app3 up -d app3             # ca L10: bản thứ 3, Traefik tự nhận
+docker compose --profile traefik --profile app3 down                   # tắt
+```
+- Bảng điều khiển Traefik: http://localhost:8081/dashboard/

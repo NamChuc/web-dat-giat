@@ -1,0 +1,12 @@
+# Cấu hình ĐỘNG của Traefik (bài 6, PR C) — Traefik đọc file này qua "file provider" và tự nạp lại khi file đổi.
+# Chỉ dùng để gắn chứng chỉ mkcert (cùng cặp file với nginx: nginx/certs/, KHÔNG commit).
+# Vì sao không ghi chứng chỉ trong nhãn compose: docs Traefik nói chứng chỉ tự có chỉ khai được qua file provider
+#   https://doc.traefik.io/traefik/reference/routing-configuration/http/tls/tls-certificates/
+# Còn đường đi (router), danh sách app (service), kiểm sức khỏe → nằm ở NHÃN (labels) của app1/app2/app3 trong compose.yaml.
+tls:
+  stores:
+    default:
+      # Mọi router có tls mà không xin chứng chỉ riêng → dùng cặp này (không có thì Traefik tự sinh chứng chỉ giả, trình duyệt báo lỗi)
+      defaultCertificate:
+        certFile: /certs/localhost.pem
+        keyFile: /certs/localhost-key.pem
