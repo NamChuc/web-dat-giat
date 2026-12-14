@@ -11,5 +11,12 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./', import.meta.url)) },
   },
-  test: { include: ['**/*.test.ts'], exclude: ['node_modules/**', '.next/**'] },
+  test: {
+    include: ['**/*.test.ts'],
+    exclude: ['node_modules/**', '.next/**'],
+    // 7 file test cùng ghi bảng don_hang của MỘT DB. Chạy song song thì test đếm dòng (C3: trước = sau)
+    // bị file khác chen vào thêm đơn → chập chờn "expected 13 to be 12" (CI PR #28, 14/12).
+    // false = chạy lần lượt từng file (các test trong 1 file vốn đã chạy lần lượt).
+    fileParallelism: false,
+  },
 });
