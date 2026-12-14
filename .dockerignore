@@ -1,0 +1,10 @@
+# Không gửi những thứ này vào Docker khi build (nhanh hơn + không lọt bí mật vào image)
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+nginx/certs
+coverage
+*.log
