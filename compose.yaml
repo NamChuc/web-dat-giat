@@ -182,8 +182,8 @@ services:
     ports:
       - "127.0.0.1:3001:3001"   # chỉ máy này: trang quản trị Kuma
     volumes:
-      # Kuma lưu tài khoản, monitor, lịch sử UP/DOWN vào SQLite trong volume này → xóa container không mất
-      - du-lieu-kuma:/app/du-lieu
+      # Kuma ghi tài khoản, monitor, lịch sử UP/DOWN vào /app/data (SQLite) → gắn volume ĐÚNG thư mục đó thì xóa container không mất
+      - du-lieu-kuma:/app/data
     depends_on:
       - haproxy
 
