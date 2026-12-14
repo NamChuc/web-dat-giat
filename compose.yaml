@@ -171,5 +171,22 @@ services:
       - app1
       - app2
 
+  # ===================== Bài 7: Uptime Kuma — trang theo dõi web sống hay chết =====================
+  # Bật cùng đường chia-tai: docker compose --profile chia-tai up -d
+  # Mở: http://localhost:3001 → lần đầu tạo tài khoản quản trị → thêm monitor (xem README mục bài 7)
+  # Docs: https://github.com/louislam/uptime-kuma/wiki/%F0%9F%94%A7-How-to-Install
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    profiles: ["chia-tai"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"   # chỉ máy này: trang quản trị Kuma
+    volumes:
+      # Kuma lưu tài khoản, monitor, lịch sử UP/DOWN vào SQLite trong volume này → xóa container không mất
+      - du-lieu-kuma:/app/du-lieu
+    depends_on:
+      - haproxy
+
 volumes:
   du-lieu-db:
+  du-lieu-kuma:

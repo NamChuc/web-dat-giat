@@ -51,3 +51,22 @@ docker compose --profile traefik --profile app3 up -d app3             # ca L10:
 docker compose --profile traefik --profile app3 down                   # tắt
 ```
 - Bảng điều khiển Traefik: http://localhost:8081/dashboard/
+
+## Theo dõi web bằng Uptime Kuma (bài 7)
+Kuma chạy chung đường chia-tai: `docker compose --profile chia-tai up -d` → mở http://localhost:3001
+
+Lần đầu: tạo tài khoản quản trị (mật khẩu riêng, đừng dùng lại mật khẩu nhân viên). Rồi **Add New Monitor**:
+
+| Ô | Điền | Vì sao |
+|---|---|---|
+| Monitor Type | HTTP(s) | gọi như trình duyệt, đọc mã trả về |
+| URL | `http://haproxy:8080/api/suc-khoe` | Kuma ở trong mạng Docker → gọi tên service, không gọi `localhost` (localhost = chính container Kuma) |
+| Heartbeat Interval | 20 | 20 giây hỏi 1 lần |
+| Retries | 1 | sai 1 lần chưa báo, sai lần 2 mới DOWN (tránh báo nhầm khi app khởi động lại) |
+| Heartbeat Retry Interval | 20 | |
+
+Vì sao không gọi qua nginx (`https://nginx-chia-tai`): chứng chỉ mkcert cấp cho tên `localhost`, gọi bằng tên khác là sai tên chứng chỉ.
+Đổi lại: monitor này không bắt được lúc riêng nginx chết.
+
+Thử (ca K11, K12): `docker compose --profile chia-tai stop app1 app2` → chờ ≤ 2 phút thấy DOWN → `start app1 app2` → UP.
+Chỉ tắt app1 → vẫn UP (HAProxy chuyển hết sang app2).
