@@ -64,7 +64,8 @@ services:
   app1: &app
     build: .
     image: web-dat-giat-app
-    profiles: ["chia-tai"]
+    # Bài 6 PR C: app1, app2 dùng chung cho 2 đường — HAProxy (chia-tai) và Traefik (traefik)
+    profiles: ["chia-tai", "traefik"]
     restart: unless-stopped
     # Không mở cổng app ra máy: chỉ HAProxy (cùng mạng Docker) gọi tới app1:3000, app2:3000
     environment: &env-app
@@ -85,6 +86,22 @@ services:
       interval: 10s
       retries: 3
       start_period: 15s
+    labels:
+      # Nhãn = cấu hình Traefik đặt NGAY TRÊN container. Traefik đọc nhãn qua Docker → container mới có nhãn
+      # là tự được thêm vào chia tải, không sửa file Traefik, không khởi động lại Traefik (ca L10).
+      # HAProxy/nginx KHÔNG đọc nhãn này → đường chia-tai không bị ảnh hưởng.
+      # Docs: https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/
+      traefik.enable: "true"                       # traefik chỉ nhận container có nhãn này (exposedByDefault=false)
+      # Router "app": request https vào cổng websecure (8443) với tên localhost → gửi cho service "app"
+      traefik.http.routers.app.rule: Host(`localhost`)
+      traefik.http.routers.app.entrypoints: websecure
+      traefik.http.routers.app.tls: "true"         # chứng chỉ lấy từ traefik/dong.yml (mkcert)
+      # Service "app": app1, app2, app3 cùng khai tên "app" → Traefik gộp thành 1 nhóm, chia vòng tròn
+      traefik.http.services.app.loadbalancer.server.port: "3000"
+      # Kiểm sức khỏe chủ động (giống h7–h8 của HAProxy): hỏi /api/suc-khoe mỗi 3 giây, chờ tối đa 2 giây
+      traefik.http.services.app.loadbalancer.healthcheck.path: /api/suc-khoe
+      traefik.http.services.app.loadbalancer.healthcheck.interval: 3s
+      traefik.http.services.app.loadbalancer.healthcheck.timeout: 2s
 
   app2:
     <<: *app
@@ -115,6 +132,44 @@ services:
       NGINX_ENVSUBST_FILTER: APP_UPSTREAM
     depends_on:
       - haproxy
+
+  # ===================== Bài 6 PR C: đường Traefik (để SO SÁNH với nginx + HAProxy) =====================
+  # Bật: docker compose --profile traefik up -d --build   (chạy song song được với chia-tai: Traefik dùng cổng 8443)
+  # Đường đi: trình duyệt → traefik (https 8443) → app1:3000 | app2:3000 (| app3 khi bật thêm)
+  # Khác đường chia-tai: KHÔNG có giới hạn request OTP của nginx (bài 5) — chỉ để học chia tải.
+  app3:
+    # Ca L10: bật thêm bản thứ 3 KHI Traefik đang chạy → Traefik tự thấy nhờ nhãn (chép từ &app)
+    # Bật: docker compose --profile traefik --profile app3 up -d app3
+    <<: *app
+    profiles: ["app3"]
+    environment:
+      <<: *env-app
+      TEN_BAN: app3
+
+  traefik:
+    image: traefik:v3.8
+    profiles: ["traefik"]
+    restart: unless-stopped
+    command:
+      # Cấu hình TĨNH (đọc 1 lần lúc khởi động). Docs: https://doc.traefik.io/traefik/reference/install-configuration/providers/docker/
+      - --providers.docker=true                     # đọc nhãn container qua Docker
+      - --providers.docker.exposedByDefault=false   # container KHÔNG có traefik.enable=true thì bỏ qua (db, redis…)
+      - --providers.file.filename=/etc/traefik/dong.yml   # cấu hình động: chứng chỉ mkcert
+      - --entrypoints.websecure.address=:8443       # cửa nhận https
+      - --api.insecure=true                         # bảng điều khiển ở cổng 8080 trong container, không mật khẩu
+    ports:
+      - "127.0.0.1:8443:8443"
+      # Bảng điều khiển Traefik: http://localhost:8081/dashboard/ (xem router, service, app nào khỏe)
+      - "127.0.0.1:8081:8080"   # chỉ máy này; --api.insecure = không mật khẩu, mở ra LAN là ai cùng wifi cũng xem được
+    volumes:
+      # Traefik hỏi Docker "đang có container nào, nhãn gì" qua socket này (:ro = chỉ đọc file socket;
+      # lưu ý: ai đọc được docker.sock là điều khiển được Docker → chỉ gắn cho proxy tin cậy)
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/dong.yml:/etc/traefik/dong.yml:ro
+      - ./nginx/certs:/certs:ro
+    depends_on:
+      - app1
+      - app2
 
 volumes:
   du-lieu-db:
