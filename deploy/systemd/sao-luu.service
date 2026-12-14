@@ -1,0 +1,10 @@
+# Bài 7 · S2 — việc sao lưu (chạy 1 lần rồi thoát). Timer sao-luu.timer gọi việc này mỗi ngày. Anh điền t1–t2.
+# Chạy thử ngay không chờ 02:00: sudo systemctl start sao-luu.service ; xem: journalctl -u sao-luu -n 20
+
+[Unit]
+Description=Sao luu DB web dat giat
+# TODO t1: chỉ sao lưu khi web (DB) đã bật → After= unit nào?
+
+[Service]
+# TODO t2: Type= gì cho việc chạy xong là thoát? · User= anh · ExecStart= đường dẫn TUYỆT ĐỐI tới scripts/sao-luu.sh
+# (không cần [Install]: unit này không tự bật, timer gọi nó)
