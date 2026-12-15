@@ -1,0 +1,33 @@
+# Bài 7 · S1 — systemd tự bật web khi Ubuntu (WSL) khởi động. (u1–u7: em làm hộ 14/12 theo lời anh)
+# Cài / cài lại sau mỗi lần sửa: bash scripts/cai-systemd.sh   (cần sudo)
+# Xem: systemctl status web-dat-giat · nhật ký: journalctl -u web-dat-giat -n 50
+# Docs: man systemd.service, man systemd.unit  (https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+# Lưu ý: chữ trong unit nên viết KHÔNG DẤU (journalctl hiện dấu dễ lỗi font).
+
+[Unit]
+Description=Web dat giat (docker compose, duong chia-tai)
+# u1: chạy SAU khi mạng sẵn sàng (Wants = kéo mốc mạng vào, After = xếp thứ tự đứng sau nó)
+After=network-online.target
+Wants=network-online.target
+# u2: mặc định hỏng 5 lần trong 10 giây là systemd bỏ cuộc → 0 = không giới hạn, cứ thử lại đến khi Docker Desktop bật (K2)
+StartLimitIntervalSec=0
+
+[Service]
+# u3: oneshot = chạy lệnh tới khi thoát là xong; RemainAfterExit = lệnh thoát rồi vẫn coi dịch vụ "active" (để stop gọi ExecStop, K3)
+Type=oneshot
+RemainAfterExit=yes
+# u4: chạy bằng user anh (thuộc nhóm docker), đứng ở repo để compose đọc compose.yaml + .env
+User=chuchoainam
+WorkingDirectory=/home/chuchoainam/code/web-dat-giat
+# u5: "docker version" hỏng ngay nếu Docker Desktop chưa bật (lệnh docker còn chưa có: nó là link sang /mnt/wsl/docker-desktop/…)
+ExecStartPre=/usr/bin/docker version
+ExecStart=/usr/bin/docker compose --profile chia-tai up -d
+ExecStop=/usr/bin/docker compose --profile chia-tai down
+# u6: hỏng (kể cả ExecStartPre) → 15 giây sau thử lại; lần đầu kéo image có thể lâu → cho 300 giây
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=300
+
+[Install]
+# u7: "systemctl enable" gắn unit vào mốc multi-user (máy đã khởi động xong, chưa cần giao diện)
+WantedBy=multi-user.target
