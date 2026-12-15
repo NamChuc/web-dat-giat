@@ -31,7 +31,8 @@ co web-dat-giat.service 'RemainAfterExit=yes' && dat "K3 compose thoát vẫn co
 co web-dat-giat.service 'WantedBy=multi-user.target' && dat "K1 gắn mốc khởi động" || truot "K1 thiếu WantedBy=multi-user.target"
 LICH=$(grep -oP '^OnCalendar=\K.*' "$D/sao-luu.timer" | head -1)
 CHUAN=$(systemd-analyze calendar "${LICH:-trống}" 2>/dev/null | grep -oP 'Normalized form: \K.*')
-[ "$CHUAN" = "*-*-* 02:00:00" ] && dat "K5 OnCalendar = 02:00 mỗi ngày" || truot "K5 OnCalendar='$LICH' → '$CHUAN' (cần *-*-* 02:00:00)"
+[ "$CHUAN" = "*-*-* 02:00:00 Asia/Ho_Chi_Minh" ] && dat "K5 OnCalendar = 02:00 giờ VN mỗi ngày" || truot "K5 OnCalendar='$LICH' → '$CHUAN' (cần *-*-* 02:00:00 Asia/Ho_Chi_Minh)"
+co sao-luu.service 'Restart=on-failure' && dat "K5 sao lưu hỏng lúc mở máy → tự thử lại" || truot "K5 sao-luu.service thiếu Restart=on-failure"
 co sao-luu.timer 'Persistent=true' && dat "K5 máy tắt lúc 2 giờ → chạy bù" || truot "K5 thiếu Persistent=true"
 
 echo "== K9 mật khẩu không ghi cứng =="
@@ -50,6 +51,14 @@ if RA=$(bash scripts/sao-luu.sh); then
   [ "$(zcat "$F" 2>/dev/null | grep -c 'DROP TABLE IF EXISTS public.don_hang')" -ge 1 ] && dat "K7 bản sao lưu có lệnh xóa bảng cũ (--clean --if-exists)" \
     || truot "K7 bản sao lưu thiếu DROP TABLE IF EXISTS (thiếu --clean --if-exists → khôi phục đè lên bảng cũ sẽ lỗi)"
 else truot "K4 sao-luu.sh thoát lỗi"; F=""; fi
+
+echo "== K4b docker chưa sẵn sàng (như lúc mở máy) =="
+mkdir -p "$THU/bin"; printf '#!/bin/sh\nexit 1\n' > "$THU/bin/docker"; chmod +x "$THU/bin/docker"
+TRUOC_K4B=$(ls -1 "$THU_MUC_SAO_LUU" | wc -l)
+PATH="$THU/bin:$PATH" bash scripts/sao-luu.sh >/dev/null 2>&1; MA=$?
+[ $MA -ne 0 ] && dat "K4b docker hỏng → sao-luu.sh thoát lỗi (mã $MA)" || truot "K4b docker hỏng mà sao-luu.sh thoát 0"
+ls "$THU_MUC_SAO_LUU"/*.tam >/dev/null 2>&1 && truot "K4b còn sót file .tam" || dat "K4b không sót file .tam"
+[ "$(ls -1 "$THU_MUC_SAO_LUU" | wc -l)" = "$TRUOC_K4B" ] && dat "K4b không xóa bản cũ khi hỏng" || truot "K4b số bản đổi khi hỏng"
 
 echo "== K6 giữ 7 bản =="
 for n in 1 2 3 4 5 6 7 8 9; do

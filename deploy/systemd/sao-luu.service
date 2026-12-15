@@ -5,10 +5,17 @@
 Description=Sao luu DB web dat giat
 # t1: xếp sau web (DB) — nếu cả hai cùng bật lúc khởi động thì web lên trước
 After=web-dat-giat.service
+Wants=web-dat-giat.service
+# (15/12) mở máy: timer chạy bù NGAY khi Docker Desktop chưa sẵn sàng → hỏng 1 lần là thôi. Cho thử lại tối đa 20 lần / 15 phút
+StartLimitIntervalSec=900
+StartLimitBurst=20
 
 [Service]
 # t2: oneshot = chạy script tới khi thoát là xong · user anh · đường dẫn tuyệt đối (systemd không hiểu ~ hay đường tương đối)
 Type=oneshot
 User=chuchoainam
 ExecStart=/home/chuchoainam/code/web-dat-giat/scripts/sao-luu.sh
+# hỏng (vd docker chưa có) → 30 giây sau thử lại
+Restart=on-failure
+RestartSec=30
 # (không cần [Install]: unit này không tự bật, timer gọi nó)

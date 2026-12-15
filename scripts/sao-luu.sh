@@ -14,6 +14,7 @@ umask 077
 
 mkdir -p "$THU_MUC"
 TEN="$THU_MUC/giatmoi_$(date +%F_%H%M%S).sql.gz"
+trap 'rm -f -- "$TEN.tam"' EXIT   # (15/12) hỏng giữa chừng → xóa file tạm; xong bình thường thì .tam đã mv đi, lệnh này không làm gì
 
 # TODO b2: xuất DB ra "$TEN.tam" (tên tạm — chưa xong thì chưa mang tên thật):
 #   docker compose exec -T db pg_dump ... | gzip > "$TEN.tam"
