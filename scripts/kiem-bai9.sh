@@ -65,11 +65,19 @@ kiem_tinh() {
     dat "A2: git không lộ token hoặc .pem"
   fi
 
-  echo "=== 3. Cú pháp script shell (bash -n) ==="
+  echo "=== 3. Cú pháp script shell (bash -n) & kiểm hồi quy ufw SSH 22/tcp ==="
   if bash -n scripts/chuan-bi-may-aws.sh scripts/kiem-bai8.sh scripts/kiem-bai9.sh; then
     dat "cú pháp bash sạch"
   else
     truot "lỗi cú pháp bash"
+  fi
+
+  dong_ssh=$(grep -nE '^[[:space:]]*sudo[[:space:]]+ufw[[:space:]]+allow[[:space:]]+22/tcp' scripts/chuan-bi-may-aws.sh | head -n1 | cut -d: -f1 || true)
+  dong_bat=$(grep -nE '^[[:space:]]*sudo[[:space:]]+ufw[[:space:]]+--force[[:space:]]+enable' scripts/chuan-bi-may-aws.sh | head -n1 | cut -d: -f1 || true)
+  if [ -n "$dong_ssh" ] && [ -n "$dong_bat" ] && [ "$dong_ssh" -lt "$dong_bat" ]; then
+    dat "A6: chuan-bi-may-aws.sh mở 22/tcp (dòng $dong_ssh) trước khi bật ufw (dòng $dong_bat)"
+  else
+    truot "A6: chuan-bi-may-aws.sh thiếu ufw allow 22/tcp trước ufw --force enable!"
   fi
 }
 
