@@ -76,3 +76,8 @@ Chỉ tắt app1 → vẫn UP (HAProxy chuyển hết sang app2).
 - **Quick Tunnel (4G vào thử ngay):** `docker compose --profile chia-tai --profile tunnel up -d` → lấy link: `docker compose --profile tunnel logs cloudflared | grep trycloudflare.com` → thử xong tắt ngay: `docker compose --profile tunnel stop cloudflared`.
 - **DuckDNS + Let's Encrypt (DNS-01):** điền `DUCKDNS_DOMAIN`, `DUCKDNS_TOKEN`, `ACME_EMAIL` vào `.env` → bật `--profile duckdns` (thử staging trước, chi tiết xem `docs/mo-ra-ngoai.md`).
 - Kiểm tự động: `bash scripts/kiem-bai8.sh` (`--tunnel` / `--duckdns`).
+
+## Triển khai lên AWS EC2 (bài 9)
+- Chạy bằng file chồng `compose.aws.yaml` (`--profile aws`): `traefik-aws` mở `80`/`443` với Let's Encrypt DuckDNS + rate-limit OTP + HSTS, gọi `haproxy` → `app1` | `app2`.
+- Xem chi tiết các bước an toàn (Free Plan + Budgets `$1` + IAM + `ufw`/bẫy Docker `DOCKER-USER`/`fail2ban` + dọn sạch tài nguyên): `docs/trien-khai-aws.md`.
+- Kiểm tự động: `bash scripts/kiem-bai9.sh` (`--may-chu` / `--cong-khai <DOMAIN>`).

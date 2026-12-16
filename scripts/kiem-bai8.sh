@@ -26,7 +26,7 @@ kiem_tinh() {
   done
 
   echo "=== 2. P5: cổng nội bộ bind 127.0.0.1 & systemd không tự bật tunnel ==="
-  if grep -Eq '"(3001|8404|8081|5432|6379|9443):' compose.yaml; then
+  if grep -v '^[[:space:]]*#' compose.yaml | grep -Eq '"(3001|8404|8081|5432|6379|9443):'; then
     truot "P5/P10: phát hiện cổng quản trị/DB/dev thiếu 127.0.0.1:"
   else
     dat "P5/P10: mọi cổng quản trị/DB/dev đều bind 127.0.0.1"
