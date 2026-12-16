@@ -71,3 +71,8 @@ Vì sao không gọi qua nginx (`https://nginx-chia-tai`): chứng chỉ mkcert 
 
 Thử (ca K11, K12): `docker compose --profile chia-tai stop app1 app2` → chờ ≤ 2 phút thấy DOWN → `start app1 app2` → UP.
 Chỉ tắt app1 → vẫn UP (HAProxy chuyển hết sang app2).
+
+## Mở web ra ngoài (bài 8)
+- **Quick Tunnel (4G vào thử ngay):** `docker compose --profile chia-tai --profile tunnel up -d` → lấy link: `docker compose --profile tunnel logs cloudflared | grep trycloudflare.com` → thử xong tắt ngay: `docker compose --profile tunnel stop cloudflared`.
+- **DuckDNS + Let's Encrypt (DNS-01):** điền `DUCKDNS_DOMAIN`, `DUCKDNS_TOKEN`, `ACME_EMAIL` vào `.env` → bật `--profile duckdns` (thử staging trước, chi tiết xem `docs/mo-ra-ngoai.md`).
+- Kiểm tự động: `bash scripts/kiem-bai8.sh` (`--tunnel` / `--duckdns`).

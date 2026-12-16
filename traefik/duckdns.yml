@@ -1,0 +1,18 @@
+# Cấu hình ĐỘNG của traefik-duckdns (bài 8, Phần 2).
+# Traefik hỗ trợ Go template {{ env "..." }} trong file provider YAML để đọc tên miền từ biến môi trường DUCKDNS_DOMAIN.
+# Luồng: khách https://<DUCKDNS_DOMAIN>:9443 → traefik-duckdns (chứng chỉ Let's Encrypt từ resolver "le") → http://haproxy:8080 → app1 | app2
+http:
+  routers:
+    web-duckdns:
+      rule: Host(`{{ env "DUCKDNS_DOMAIN" }}`)
+      entryPoints:
+        - websecure
+      service: haproxy-app
+      tls:
+        certResolver: le
+
+  services:
+    haproxy-app:
+      loadBalancer:
+        servers:
+          - url: http://haproxy:8080
