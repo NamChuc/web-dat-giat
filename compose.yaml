@@ -130,6 +130,9 @@ services:
     environment:
       APP_UPSTREAM: haproxy:8080
       NGINX_ENVSUBST_FILTER: APP_UPSTREAM
+    networks:
+      default:
+      mang-tunnel:
     depends_on:
       - haproxy
 
@@ -187,6 +190,62 @@ services:
     depends_on:
       - haproxy
 
+  # ===================== Bài 8 Phần 1: Cloudflare Quick Tunnel =====================
+  # Mở nhanh link https://<ngẫu-nhiên>.trycloudflare.com cho điện thoại 4G vào web (không cần mở cổng router).
+  # Bật kèm đường chia-tai: docker compose --profile chia-tai --profile tunnel up -d
+  # Xem link: docker compose logs cloudflared | grep trycloudflare.com
+  # Tắt ngay khi thử xong: docker compose --profile tunnel stop cloudflared
+  # Docs: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    # KHÔNG đặt restart: unless-stopped để tránh máy tự mở lại đường hầm ra Internet khi khởi động lại
+    command: tunnel --no-autoupdate --url https://nginx-chia-tai:443 --no-tls-verify
+    networks:
+      mang-tunnel:
+        # IP cố định trong mạng riêng để nginx chỉ tin header CF-Connecting-IP từ đúng container này
+        ipv4_address: 172.30.80.10
+
+  # ===================== Bài 8 Phần 2: DuckDNS + Let's Encrypt (ACME DNS-01) =====================
+  # Xin chứng chỉ HTTPS thật miễn phí (mọi điện thoại/trình duyệt tự tin, không cần mkcert).
+  # Dùng chung được sang Bài 9 AWS (lên AWS đổi cổng thành "443:9443").
+  # Bật (sau khi điền DUCKDNS_DOMAIN, DUCKDNS_TOKEN trong .env):
+  #   docker compose --profile chia-tai --profile duckdns up -d
+  # Thử staging trước (P7a):
+  #   ACME_CA_SERVER=https://acme-staging-v02.api.letsencrypt.org/directory docker compose --profile chia-tai --profile duckdns up -d
+  # Docs: https://doc.traefik.io/traefik/reference/install-configuration/tls/certificate-resolvers/acme/
+  #       https://go-acme.github.io/lego/dns/duckdns/
+  traefik-duckdns:
+    image: traefik:v3.8
+    profiles: ["duckdns"]
+    restart: unless-stopped
+    command:
+      - --providers.file.filename=/etc/traefik/duckdns.yml
+      - --entrypoints.websecure.address=:9443
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL:-}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.le.acme.caserver=${ACME_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
+      - --certificatesresolvers.le.acme.dnschallenge=true
+      - --certificatesresolvers.le.acme.dnschallenge.provider=duckdns
+      - --certificatesresolvers.le.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53
+      - --certificatesresolvers.le.acme.dnschallenge.propagation.delayBeforeChecks=10s
+    environment:
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+      DUCKDNS_DOMAIN: ${DUCKDNS_DOMAIN:-localhost}
+    ports:
+      # Ở máy dev chỉ mở 127.0.0.1:9443; sang Bài 9 AWS mở công khai đổi thành "443:9443"
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - ./traefik/duckdns.yml:/etc/traefik/duckdns.yml:ro
+      - du-lieu-acme:/letsencrypt
+
 volumes:
   du-lieu-db:
   du-lieu-kuma:
+  du-lieu-acme:
+
+networks:
+  mang-tunnel:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/28
