@@ -1,0 +1,52 @@
+# Bài 9: file chồng (override) cho máy chủ AWS EC2 khi chạy với --profile aws.
+# Cách chạy trên EC2:
+#   docker compose -f compose.yaml -f compose.aws.yaml --profile aws up -d --build
+# Đường đi: khách (80 → 301/308 → 443) → traefik-aws (Let's Encrypt DuckDNS) → haproxy:8080 → app1 | app2 → db / redis
+# Lưu ý: KHÔNG gắn nginx-chia-tai vào profile aws để tránh tranh cổng 80/443 và không cần chứng chỉ mkcert.
+services:
+  app1:
+    profiles: ["aws"]
+
+  app2:
+    profiles: ["aws"]
+
+  haproxy:
+    profiles: ["aws"]
+
+  uptime-kuma:
+    profiles: ["aws"]
+
+  traefik-aws:
+    image: traefik:v3.8
+    profiles: ["aws"]
+    restart: unless-stopped
+    depends_on:
+      - haproxy
+    command:
+      # Cấu hình động (router, rate-limit, HSTS) đọc từ traefik/aws.yml
+      - --providers.file.filename=/etc/traefik/aws.yml
+      # Cổng 80: tự động chuyển hướng toàn bộ HTTP sang HTTPS (cổng 443)
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.web.http.redirections.entrypoint.permanent=true
+      # Cổng 443: cửa nhận HTTPS công khai trên AWS
+      - --entrypoints.websecure.address=:443
+      # ACME DNS-01 với DuckDNS (giống Bài 8, lưu chứng chỉ vào volume du-lieu-acme)
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL:-}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.le.acme.caserver=${ACME_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
+      - --certificatesresolvers.le.acme.dnschallenge=true
+      - --certificatesresolvers.le.acme.dnschallenge.provider=duckdns
+      - --certificatesresolvers.le.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53
+      - --certificatesresolvers.le.acme.dnschallenge.propagation.delayBeforeChecks=10s
+    environment:
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+      DUCKDNS_DOMAIN: ${DUCKDNS_DOMAIN:-localhost}
+    ports:
+      # Chỉ traefik-aws mở cổng 80 và 443 ra Internet; db/redis/haproxy/uptime-kuma giữ nguyên 127.0.0.1 ở compose.yaml
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./traefik/aws.yml:/etc/traefik/aws.yml:ro
+      - du-lieu-acme:/letsencrypt

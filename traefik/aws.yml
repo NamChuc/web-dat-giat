@@ -1,0 +1,50 @@
+# Cấu hình ĐỘNG của traefik-aws (Bài 9 — chạy trên EC2 cổng 443).
+# Docs Traefik v3:
+#   https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/ratelimit/
+#   https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/headers/
+http:
+  routers:
+    # Đường /api/otp/ ưu tiên khớp trước (rule dài hơn) để áp dụng rate-limit chống spam OTP
+    web-aws-otp:
+      rule: Host(`{{ env "DUCKDNS_DOMAIN" }}`) && PathPrefix(`/api/otp/`)
+      entryPoints:
+        - websecure
+      middlewares:
+        - gioi-han-otp
+        - bao-mat-headers
+      service: haproxy-app
+      tls:
+        certResolver: le
+
+    # Mọi đường dẫn còn lại đi thẳng qua haproxy, không giới hạn tốc độ
+    web-aws:
+      rule: Host(`{{ env "DUCKDNS_DOMAIN" }}`)
+      entryPoints:
+        - websecure
+      middlewares:
+        - bao-mat-headers
+      service: haproxy-app
+      tls:
+        certResolver: le
+
+  middlewares:
+    # Traefik mặc định dùng RemoteAddr (TCP client IP) khi không khai báo ipStrategy.depth > 0,
+    # nên header giả X-Forwarded-For từ khách gửi lên sẽ bị bỏ qua → không lách được rate-limit.
+    gioi-han-otp:
+      rateLimit:
+        average: 5
+        period: 1m
+        burst: 5
+
+    # Gắn HSTS (trình duyệt nhớ chỉ truy cập bằng HTTPS trong 1 năm)
+    bao-mat-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: false
+        forceSTSHeader: true
+
+  services:
+    haproxy-app:
+      loadBalancer:
+        servers:
+          - url: http://haproxy:8080
