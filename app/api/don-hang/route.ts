@@ -18,7 +18,37 @@ import { kiemGio, tamTinh } from '@/lib/tam-tinh';
 // Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
 // import { guiMa } from '@/lib/otp';
 import { guiMa } from '@/lib/otp';
+import { ipKhach } from '@/lib/ip-khach';
+import { layRedis } from '@/lib/redis';
+
+const GIOI_HAN_DON_IP = 10;
+const CUA_SO_DON_GIAY = 15 * 60;
+const DO_DAI_GHI_CHU_TOI_DA = 500;
+
+/** Bài 11 (K8b): giới hạn số lần gọi POST /api/don-hang theo IP (10 lần / 15 phút). */
+async function gioiHanIpDonHang(headers: Headers): Promise<boolean> {
+  const ip = headers.get('x-forwarded-for')?.split(',')[0]?.trim() || ipKhach(headers);
+  if (!ip) return true;
+  const r = await layRedis();
+  const khoa = `gh-ip:don-hang:${ip}`;
+  const soLan = await r.incr(khoa);
+  if (soLan === 1) await r.expire(khoa, CUA_SO_DON_GIAY);
+  return soLan <= GIOI_HAN_DON_IP;
+}
+
 export async function POST(request: Request): Promise<Response> {
+  // Bài 11 (K8b): kiểm giới hạn tần suất theo IP trước khi xử lý đơn
+  try {
+    const duocPhep = await gioiHanIpDonHang(request.headers);
+    if (!duocPhep) {
+      return Response.json(
+        { loi: 'Bạn gửi quá nhiều yêu cầu đặt đơn, thử lại sau 15 phút' },
+        { status: 429 },
+      );
+    }
+  } catch (error) {
+    console.error('Lỗi kiểm tra giới hạn IP đặt đơn:', error);
+  }
   // TODO 1: đọc body JSON. Không đọc được (không phải JSON) → 400 (ca C6)
   let body;
   try {
@@ -31,6 +61,20 @@ export async function POST(request: Request): Promise<Response> {
   const sdt = typeof body.sdt === 'string' ? chuanHoaSdt(body.sdt) : null;
   if (!sdt) {
     return Response.json({ loi: 'SĐT không hợp lệ' }, { status: 400 });
+  }
+  // Bài 11 (K7c): chặn ghiChu sai kiểu hoặc quá 500 ký tự để tránh bơm rác vào DB
+  let ghiChuSach: string | undefined;
+  if (body.ghiChu !== undefined && body.ghiChu !== null) {
+    if (typeof body.ghiChu !== 'string') {
+      return Response.json({ loi: 'Ghi chú không hợp lệ' }, { status: 400 });
+    }
+    if (body.ghiChu.length > DO_DAI_GHI_CHU_TOI_DA) {
+      return Response.json(
+        { loi: `Ghi chú tối đa ${DO_DAI_GHI_CHU_TOI_DA} ký tự` },
+        { status: 400 },
+      );
+    }
+    ghiChuSach = body.ghiChu;
   }
   // TODO 3: kiểm giờ bằng kiemGio(...) và tính tiền bằng tamTinh(...).
   //         Hai hàm này ném Error khi sai → bắt lại, trả 400 kèm đúng câu lỗi của nó (ca C4, C5).
@@ -55,7 +99,7 @@ export async function POST(request: Request): Promise<Response> {
         kgUoc: body.kgUoc,
         khuVuc: body.khuVuc,
         doTrang: body.doTrang,
-        ghiChu: body.ghiChu,
+        ghiChu: ghiChuSach,
         kgTinh: ketQua.kgTinh,
         tienGiat: ketQua.tienGiat,
         phuPhi: ketQua.phuPhi,
