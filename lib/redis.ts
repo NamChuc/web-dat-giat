@@ -52,7 +52,7 @@ function taoKhoTamPostgres(): RedisClient {
     get: ((khoa: string) =>
       chay(async () => {
         const kq = await layPool().query<{ gia_tri: string }>(
-          `SELECT gia_tri FROM kho_tam WHERE khoa = $1`,
+          `SELECT gia_tri FROM kho_tam WHERE khoa = $1 AND (het_han IS NULL OR het_han > NOW())`,
           [khoa],
         );
         return kq.rows[0]?.gia_tri ?? null;
