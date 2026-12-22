@@ -44,3 +44,5 @@ jobs:
       - run: npm ci
       - run: npm run db:migrate
       - run: npm test
+      - name: Build ban Cloudflare Workers (OpenNext)
+        run: npx opennextjs-cloudflare build

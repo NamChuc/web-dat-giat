@@ -14,6 +14,7 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { layRedis } from '@/lib/redis';
 import { ghiSmsGia } from '@/lib/sms-gia';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const HAN_OTP_GIAY = 5 * 60;
 export const SO_LAN_SAI_TOI_DA = 5;
@@ -31,7 +32,14 @@ export function taoMa(): string {
 
 /** HMAC-SHA256(OTP_BI_MAT, "<sdt>:<mã>") → 64 ký tự hex */
 export function bamMa(sdt: string, ma: string): string {
-  const biMat = process.env.OTP_BI_MAT;
+  let biMat = process.env.OTP_BI_MAT;
+  if (!biMat) {
+    try {
+      biMat = (getCloudflareContext().env as { OTP_BI_MAT?: string }).OTP_BI_MAT;
+    } catch {
+      // ngoài Workers
+    }
+  }
   if (!biMat) throw new Error('Thiếu OTP_BI_MAT — chép dòng OTP_BI_MAT trong .env.example sang .env');
   return createHmac('sha256', biMat).update(`${sdt}:${ma}`).digest('hex');
 }

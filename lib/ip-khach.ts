@@ -12,6 +12,9 @@
  * Không có header nào (chạy thẳng npm run dev, không qua nginx) → trả null.
  */
 export function ipKhach(headers: Headers): string | null {
+  // Bài 10 (W10): trên Cloudflare Workers, Cloudflare luôn ghi đè CF-Connecting-IP bằng IP thật.
+  const ipCf = headers.get('cf-connecting-ip')?.trim();
+  if (ipCf) return ipCf;
   const ipThat = headers.get('x-real-ip')?.trim();
   if (ipThat) return ipThat;
   const chuoi = headers.get('x-forwarded-for');

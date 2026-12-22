@@ -1,0 +1,23 @@
+{
+  "name": "web-dat-giat",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "1c31d630f9594f6198a94ee403011dce",
+      "localConnectionString": "postgres://giatmoi:doi-mat-khau-nay@localhost:5432/giatmoi"
+    }
+  ],
+  "vars": {
+    "CHO_PHEP_LOG_OTP_HOC": "1"
+  }
+}
