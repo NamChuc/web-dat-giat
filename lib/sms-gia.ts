@@ -5,6 +5,7 @@
  * Bài 8 thay thân hàm ghiSmsGia bằng lệnh gọi nhà mạng; nơi gọi (lib/otp.ts) không phải sửa.
  */
 import { layRedis } from '@/lib/redis';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const KHOA_SMS_GIA = 'sms-gia';
 export const SO_TIN_GIU = 20;
@@ -13,7 +14,19 @@ export type TinSms = { sdt: string; noiDung: string; luc: string };
 
 export async function ghiSmsGia(sdt: string, noiDung: string): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
-    console.warn(`[SMS GIẢ] chưa có nhà mạng → không gửi được tin cho ${sdt}`);
+    let choPhepLogHoc = process.env.CHO_PHEP_LOG_OTP_HOC === '1';
+    if (!choPhepLogHoc) {
+      try {
+        choPhepLogHoc = (getCloudflareContext().env as { CHO_PHEP_LOG_OTP_HOC?: string }).CHO_PHEP_LOG_OTP_HOC === '1';
+      } catch {
+        // ngoài Workers
+      }
+    }
+    if (choPhepLogHoc) {
+      console.log(`[SMS GIẢ HỌC] → ${sdt}: ${noiDung}`);
+    } else {
+      console.warn(`[SMS GIẢ] chưa có nhà mạng → không gửi được tin cho ${sdt}`);
+    }
     return;
   }
   console.log(`[SMS GIẢ] → ${sdt}: ${noiDung}`);

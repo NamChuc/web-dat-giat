@@ -34,3 +34,11 @@ export const nhanVien = pgTable('nhan_vien', {
   matKhauBam: text('mat_khau_bam').notNull(),
   taoLuc: timestamp('tao_luc', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Bài 10 (S2): bảng kho_tam thay Redis khi chạy trên Cloudflare Workers (phiên, OTP, đếm sai, giới hạn IP).
+// Chạy Docker/local vẫn dùng Redis thật; bảng này không ảnh hưởng các bảng nghiệp vụ.
+export const khoTam = pgTable('kho_tam', {
+  khoa: text('khoa').primaryKey(),
+  giaTri: text('gia_tri').notNull(),
+  hetHan: timestamp('het_han', { withTimezone: true }),
+});

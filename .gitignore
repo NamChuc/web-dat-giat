@@ -44,3 +44,6 @@ scripts/log-kiem-bai7.txt
 scripts/log-kiem-bai8.txt
 traefik/acme*.json
 scripts/log-kiem-bai9.txt
+.open-next/
+.wrangler/
+.dev.vars

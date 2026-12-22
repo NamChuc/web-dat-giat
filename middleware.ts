@@ -6,12 +6,12 @@
  * KHÔNG tra Redis ở đây (proxy chạy cả khi Next tải trước trang → chậm). Kiểm thật nằm ở lib/xac-thuc.ts.
  *
  * Dòng import cần dùng (bỏ dấu // khi bắt đầu viết):
- * import { TEN_COOKIE } from '@/lib/phien';
+ * import { TEN_COOKIE } from '@/lib/ten-cookie';
  */
-import { TEN_COOKIE } from '@/lib/phien';
+import { TEN_COOKIE } from '@/lib/ten-cookie';
 import { NextResponse, type NextRequest } from 'next/server';
 
-export default function proxy(req: NextRequest) {
+export function middleware(req: NextRequest) {
   // TODO b8a: không có req.cookies.get(TEN_COOKIE) → return NextResponse.redirect(new URL('/dang-nhap', req.nextUrl))
   if (!req.cookies.get(TEN_COOKIE)) {
     return NextResponse.redirect(new URL('/dang-nhap', req.nextUrl));

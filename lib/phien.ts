@@ -22,7 +22,7 @@ import { randomBytes } from 'node:crypto';
 import { layRedis } from '@/lib/redis';
 
 /** Tên cookie giữ idPhien */
-export const TEN_COOKIE = 'phien';
+export { TEN_COOKIE } from '@/lib/ten-cookie';
 /** Hạn phiên: 8 giờ = 1 ca làm (giây) */
 export const HAN_PHIEN_GIAY = 8 * 60 * 60;
 
