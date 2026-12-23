@@ -27,7 +27,7 @@ const DO_DAI_GHI_CHU_TOI_DA = 500;
 
 /** Bài 11 (K8b): giới hạn số lần gọi POST /api/don-hang theo IP (10 lần / 15 phút). */
 async function gioiHanIpDonHang(headers: Headers): Promise<boolean> {
-  const ip = headers.get('x-forwarded-for')?.split(',')[0]?.trim() || ipKhach(headers);
+  const ip = ipKhach(headers);
   if (!ip) return true;
   const r = await layRedis();
   const khoa = `gh-ip:don-hang:${ip}`;

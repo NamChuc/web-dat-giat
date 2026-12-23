@@ -8,9 +8,10 @@ afterAll(async () => {
   await dongRedis();
 });
 
-function guiKemIp(body: Record<string, unknown>, ip?: string): Promise<Response> {
+function guiKemIp(body: Record<string, unknown>, ip?: string, xffGia?: string): Promise<Response> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (ip) headers['cf-connecting-ip'] = ip;
+  if (xffGia) headers['x-forwarded-for'] = xffGia;
   return POST(
     new Request('http://localhost/api/don-hang', {
       method: 'POST',
@@ -45,10 +46,11 @@ describe('Bài 11 — Bảo mật POST /api/don-hang (K7c, K8b)', () => {
     await r.del(`gh-ip:don-hang:${ipThu}`);
 
     for (let i = 1; i <= 10; i++) {
-      const res = await guiKemIp({ sdt: 'sai' }, ipThu);
+      // Kể cả khi mỗi lần gửi giả 1 X-Forwarded-For khác nhau, vẫn phải tính theo CF-Connecting-IP thật
+      const res = await guiKemIp({ sdt: 'sai' }, ipThu, `198.51.100.${i}`);
       expect(res.status).toBe(400);
     }
-    const lan11 = await guiKemIp({ sdt: 'sai' }, ipThu);
+    const lan11 = await guiKemIp({ sdt: 'sai' }, ipThu, '198.51.100.99');
     expect(lan11.status).toBe(429);
 
     await r.del(`gh-ip:don-hang:${ipThu}`);
